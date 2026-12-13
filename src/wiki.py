@@ -46,11 +46,22 @@ class KiwixError(LocalizedError):
     pass
 
 
+# kiwix-serve está en 127.0.0.1: nunca por el proxy del sistema (http_proxy sin no_proxy lo rompería)
+_LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _fetch(url: str, timeout: float) -> tuple:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _LOCAL.open(req, timeout=timeout) as r:
         charset = r.headers.get_content_charset() or "utf-8"
         return r.read().decode(charset, "replace"), r.geturl()
+
+
+def _tidy(text: str) -> str:
+    """Espacios: une el texto de los enlaces sin dejar «palabra , otra» ni «( texto )»."""
+    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+([,.;:!?)\]»”])", r"\1", text)
+    return re.sub(r"([(\[«“])\s+", r"\1", text)
 
 
 def html_to_markdown(html: str, max_words: int) -> dict:
@@ -94,7 +105,7 @@ def html_to_markdown(html: str, max_words: int) -> dict:
         # un <li> o <p> dentro de otro ya se cuenta con su padre
         if el.name in ("p", "li") and el.find_parent("li"):
             continue
-        text = re.sub(r"\s+", " ", " ".join(el.stripped_strings)).strip()
+        text = _tidy(" ".join(el.stripped_strings))
         if not text:
             continue
         if el.name.startswith("h"):
@@ -183,7 +194,7 @@ class Kiwix:
             cite = li.find("cite")
             info = li.find(class_="informations")
             title = " ".join(a.stripped_strings) or urllib.parse.unquote(path.rsplit("/", 1)[-1]).replace("_", " ")
-            snippet = re.sub(r"\s+", " ", cite.get_text(" ", strip=True)) if cite else ""
+            snippet = _tidy(cite.get_text(" ", strip=True)) if cite else ""
             if title and snippet.startswith(title + " "):
                 snippet = snippet[len(title) + 1:]  # kiwix repite el título al principio
             results.append({

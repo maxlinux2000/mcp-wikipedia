@@ -56,10 +56,12 @@ DEFAULTS = {
     "DEFAULT_MAX_WORDS": "1000",
     "MAX_WORDS_LIMIT": "8000",
     "MCP_TIMEOUT": "30",
-    "MCP_CORS_ORIGINS": "*",
+    "MCP_CORS_ORIGINS": "",    # vacío = solo páginas de este equipo; "*" = cualquiera (no recomendado)
     "MCP_PORT": "",            # fija el puerto MCP/WebUI (vacío = automático)
     "KIWIX_PORT": "",          # fija el puerto de kiwix-serve (vacío = automático)
     "WIKI_ZIM_MIRROR": "https://dumps.wikimedia.org/other/kiwix/zim/wikipedia/",
+    "KIWIX_TOOLS_VERSION": "",  # kiwix-tools fijo (p. ej. 3.7.0); vacío = el más reciente
+    "KIWIX_TOOLS_MIRROR": "",
     TOKEN_ENV: "",
 }
 
@@ -69,6 +71,10 @@ LEGACY_JSON_KEYS = {
     "default_max_words": "DEFAULT_MAX_WORDS",
     "max_words_limit": "MAX_WORDS_LIMIT",
 }
+
+
+# Las direcciones locales (kiwix-serve, otra instancia) nunca van por el proxy del sistema
+LOCAL_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def log(msg: str) -> None:
@@ -151,7 +157,7 @@ def read_mcp_json() -> dict:
         return {}
 
 
-def write_mcp_json(port: int, kiwix_port: int | None, token: str) -> dict:
+def write_mcp_json(port: int, kiwix_port: int | None, token: str, setup: bool = False) -> dict:
     """Reescribe mcp.json con la url real. Conserva `enabled` y las claves desconocidas."""
     data = read_mcp_json()
     data["name"] = SERVER_NAME
@@ -169,6 +175,11 @@ def write_mcp_json(port: int, kiwix_port: int | None, token: str) -> dict:
     data["transport"] = "streamable-http"
     data["url"] = f"http://127.0.0.1:{port}/mcp"
     data["web_url"] = f"http://127.0.0.1:{port}/"
+    # Configuración inicial (contrato KASAII): mientras no haya ninguna Wikipedia descargada
+    if setup:
+        data["setup_url"] = f"http://127.0.0.1:{port}/setup"
+    else:
+        data.pop("setup_url", None)
     data["port"] = port
     data["path"] = "/mcp"
     if kiwix_port:
@@ -252,7 +263,8 @@ class Settings:
 
     @property
     def cors_origins(self) -> list:
-        return [o.strip() for o in self.get("MCP_CORS_ORIGINS", "*").split(",") if o.strip()] or ["*"]
+        """Orígenes web extra permitidos en /mcp, además de los de este equipo (127.0.0.1/localhost)."""
+        return [o.strip().rstrip("/") for o in self.get("MCP_CORS_ORIGINS").split(",") if o.strip()]
 
     @property
     def pinned_mcp_port(self):
@@ -425,7 +437,7 @@ def bind_listen(preferred, exclude=(), pinned: bool = False) -> socket.socket:
 
 def http_json(url: str, timeout: float = 1.0):
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
+        with LOCAL_HTTP.open(url, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
     except Exception:
         return None
@@ -536,7 +548,7 @@ class KiwixProcess:
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
-    def start(self, zim: Path, port: int, timeout: float = 20.0) -> None:
+    def start(self, zim: Path, port: int, timeout: float = 10.0) -> None:
         with self._lock:
             self.stop()
             args = [self.binary, "--address=127.0.0.1", f"--port={port}", str(zim)]
@@ -562,7 +574,7 @@ class KiwixProcess:
                     self.proc = None
                     raise LocalizedError("kiwix_exited", code=code)
                 try:
-                    urllib.request.urlopen(self.url + "/", timeout=1).close()
+                    LOCAL_HTTP.open(self.url + "/", timeout=1).close()
                     return
                 except urllib.error.HTTPError:
                     return  # responde, aunque sea con un error HTTP

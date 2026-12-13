@@ -20,7 +20,6 @@ Options: --ia-dir PATH (default $IA_DIR or ~/IA), --ui-lang es|en|fr|it, --gui, 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import platform
@@ -28,16 +27,12 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
-import tempfile
-import urllib.request
-import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "src"))
 import i18n  # noqa: E402  (solo biblioteca estándar)
-from i18n import t  # noqa: E402
+from i18n import LocalizedError, t  # noqa: E402
 
 
 def _ui_lang_from_argv():
@@ -56,6 +51,7 @@ if sys.version_info < (3, 9):
     sys.exit(t("py_too_old"))
 
 import zim_download  # noqa: E402  (solo biblioteca estándar)
+import kiwix_tools  # noqa: E402
 from installer_ui import InstallerUI, has_display  # noqa: E402
 
 FOLDER = "wikipedia"
@@ -74,7 +70,7 @@ OWN_MAC_LABEL = "com.kasaii.mcp-wikipedia"
 WIN_TASKS = ["KASAII mcp-wikipedia", "mcp-wikipedia", "kiwix-wiki"]
 OWN_WIN_TASK = "KASAII mcp-wikipedia"
 
-KIWIX_RELEASES = os.environ.get("KIWIX_TOOLS_MIRROR", "https://download.kiwix.org/release/kiwix-tools/")
+KIWIX_RELEASES = kiwix_tools.releases_url()
 COPY_ITEMS = ["src", f"{LAUNCHER}.sh", f"{LAUNCHER}.bat", "requirements.txt",
               "README.md", "README.es.md", "README.fr.md", "README.it.md",
               f"{ENV_NAME}.example"]
@@ -340,27 +336,6 @@ def list_services() -> list:
 
 
 # --------------------------------------------------------------------------- kiwix-serve
-def kiwix_platform_keys() -> list:
-    m = platform.machine().lower()
-    if IS_WIN:
-        return ["win-x86_64", "win-i686"] if m in ("amd64", "x86_64", "arm64") else ["win-i686"]
-    if IS_MAC:
-        return ["macos-arm64", "macos-x86_64"] if m in ("arm64", "aarch64") else ["macos-x86_64"]
-    if m in ("x86_64", "amd64"):
-        return ["linux-x86_64"]
-    if m in ("aarch64", "arm64"):
-        return ["linux-aarch64"]
-    if m.startswith("armv7") or m.startswith("armv8l"):
-        return ["linux-armv8", "linux-armhf", "linux-armv6"]
-    if m in ("i386", "i486", "i586", "i686"):
-        return ["linux-i586"]
-    return []
-
-
-def _version_key(v: str):
-    return tuple(int(x) for x in re.findall(r"\d+", v))
-
-
 def find_kiwix(target: Path, env: dict):
     exe = "kiwix-serve.exe" if IS_WIN else "kiwix-serve"
     cands = []
@@ -379,79 +354,18 @@ def find_kiwix(target: Path, env: dict):
 
 
 def download_kiwix(target: Path):
-    keys = kiwix_platform_keys()
-    if not keys:
-        warn(t("kiwix_no_binaries", system=f"{platform.system()} {platform.machine()}"))
+    """Descarga kiwix-tools oficial a bin/ (SHA-256 obligatorio). None si no se puede."""
+    if DRY:
+        step(t("kiwix_downloading", name="kiwix-tools"))
         return None
     try:
-        with zim_download._open(KIWIX_RELEASES, timeout=30) as r:
-            listing = r.read().decode("utf-8", "replace")
-    except Exception as e:
-        warn(t("read_failed", url=KIWIX_RELEASES, err=e))
-        listing = ""
-    url = None
-    for key in keys:
-        found = {}
-        for m in re.finditer(rf"kiwix-tools_{re.escape(key)}-(\d[\w.\-]*?)\.(tar\.gz|zip)\b", listing):
-            found[m.group(1)] = m.group(0)
-        if found:
-            url = KIWIX_RELEASES + found[max(found, key=_version_key)]
-            break
-        if not listing:  # sin listado: enlace sin versión (apunta a la última)
-            url = KIWIX_RELEASES + f"kiwix-tools_{key}.{'zip' if IS_WIN else 'tar.gz'}"
-            break
-    if not url:
-        warn(t("kiwix_no_package"))
-        return None
-    step(t("kiwix_downloading", name=url.rsplit("/", 1)[-1]))
-    if DRY:
-        return None
-    bindir = target / "bin"
-    bindir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as td:
-        arch = Path(td) / url.rsplit("/", 1)[-1]
-        try:
-            zim_download.download(url, arch, progress_cb(t("progress_kiwix")))
-        except Exception as e:
-            UI.clear_progress()
-            warn(t("download_failed", err=i18n.render(e)))
-            return None
+        exe = kiwix_tools.install(target / "bin", progress_cb(t("progress_kiwix")), log=step)
+    except LocalizedError as e:
         UI.clear_progress()
-        # verificación opcional con el .sha256 publicado
-        try:
-            with zim_download._open(url + ".sha256", timeout=15) as r:
-                expected = r.read().decode().split()[0].lower()
-            got = hashlib.sha256(arch.read_bytes()).hexdigest()
-            if expected != got:
-                warn(t("sha_mismatch"))
-                return None
-            say(t("sha_ok"))
-        except Exception:
-            pass
-        wanted = re.compile(r"^(kiwix-serve(\.exe)?|.*\.dll)$", re.I)
-        n = 0
-        if arch.name.endswith(".zip"):
-            with zipfile.ZipFile(arch) as z:
-                for info in z.infolist():
-                    name = Path(info.filename).name
-                    if not info.is_dir() and wanted.match(name):
-                        (bindir / name).write_bytes(z.read(info))
-                        n += 1
-        else:
-            with tarfile.open(arch) as tf:
-                for mem in tf.getmembers():
-                    name = Path(mem.name).name
-                    if mem.isfile() and wanted.match(name):
-                        f = tf.extractfile(mem)
-                        (bindir / name).write_bytes(f.read())
-                        n += 1
-        if not n:
-            warn(t("kiwix_no_exe"))
-            return None
-    exe = bindir / ("kiwix-serve.exe" if IS_WIN else "kiwix-serve")
-    if not IS_WIN:
-        exe.chmod(0o755)
-    return exe if exe.exists() else None
+        warn(e.render())
+        return None
+    UI.clear_progress()
+    return exe
 
 
 def kiwix_version(exe: Path) -> str:
@@ -570,6 +484,9 @@ def make_venv(target: Path) -> None:
 def ensure_kiwix(target: Path, args) -> None:
     env_file = target / ENV_NAME
     env = read_env(env_file)
+    for key in ("KIWIX_TOOLS_VERSION", "KIWIX_TOOLS_MIRROR"):  # del .env al entorno de kiwix_tools
+        if env.get(key) and not os.environ.get(key):
+            os.environ[key] = env[key]
     exe = None if args.download_kiwix else find_kiwix(target, env)
     if exe is None:
         exe = download_kiwix(target)
@@ -753,6 +670,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=t("arg_description"),
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--ia-dir")
+    ap.add_argument("--home", "--target", dest="home", help=t("arg_home"))
     ap.add_argument("--lang", help=t("arg_lang"))
     ap.add_argument("--ui-lang", choices=list(i18n.SUPPORTED), help=t("arg_ui_lang"))
     ap.add_argument("--zim", choices=["mini", "nopic", "maxi", "none"], help=t("arg_zim"))
@@ -780,7 +698,17 @@ def main() -> int:
 
     ia_dir = Path(os.path.expanduser(args.ia_dir or os.environ.get("IA_DIR") or "~/IA")).resolve()
     target = ia_dir / "MCP" / FOLDER
+    # Catálogo/tienda de KASAII: --home {target} o KASAII_TARGET fijan la carpeta exacta
+    home = args.home or os.environ.get("KASAII_TARGET")
+    if home:
+        target = Path(os.path.expanduser(home)).resolve()
+        if target.parent.name == "MCP":
+            ia_dir = target.parent.parent
     logs = ia_dir / "logs"
+    # Instalación ligera desde KASAII: la Wikipedia se descarga después, en la configuración inicial (setup_url)
+    from_kasaii = os.environ.get("KASAII") == "1"
+    if from_kasaii and not args.zim:
+        args.no_download = True
 
     if args.status:
         do_status(target)
@@ -842,6 +770,8 @@ def main() -> int:
 
         launcher = f"{target}\\{LAUNCHER}.bat" if IS_WIN else f"{target}/{LAUNCHER}.sh"
         summary = [t("sum_installed", target=target)]
+        if zim_item is None and not any(zim_dir_for(target).glob("*.zim")):
+            summary.append(t("sum_setup"))
         summary.append(t("sum_service") if args.service else t("sum_open"))
         summary += [t("sum_webui"), t("sum_manual", launcher=launcher)]
         say("")

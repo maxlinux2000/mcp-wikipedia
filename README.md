@@ -47,6 +47,10 @@ On Windows, use the same options with `install-windows.bat`.
 
 The installer copies the server to `~/IA/MCP/wikipedia/` (or `$IA_DIR/MCP/wikipedia/`), creates its Python environment, gets kiwix-serve, downloads the chosen Wikipedia and removes the services created by older versions. It does not start anything: **open KASAII or press ▶ in 🧠 → MCP servers**.
 
+### From the KASAII store
+
+KASAII installs it with one button using the `kasaii.json` card in this repository (`install.sh --home {target} --no-service -y`, or `install-windows.bat` with the same options). That install is light: code and dependencies only, in a few minutes. Wikipedia is chosen and downloaded afterwards, in the **first-time setup**: while there is no ZIM (or kiwix-serve is missing, which it can then download), the server announces `setup_url` in `mcp.json`, KASAII shows a ⚙ tab in its 📚 panel, and as soon as a Wikipedia is downloaded the server removes `setup_url` and the normal web interface appears.
+
 ### Wikipedia editions
 
 | Edition | Content |
@@ -87,7 +91,8 @@ Everything is in `mcp-wikipedia.env`, inside the server folder (one `KEY=value` 
 | `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Size of the extracts |
 | `MCP_WIKIPEDIA_TOKEN` | (empty) | Optional Bearer token; `mcp.json` announces it with `token_env` |
 | `MCP_PORT` / `KIWIX_PORT` | (empty) | Fixed ports; empty means automatic (above 10000) |
-| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, `*`, dumps.wikimedia.org | Advanced |
+| `KIWIX_TOOLS_VERSION` | (empty) | Pins the kiwix-tools version the installer downloads (empty = newest). Its published SHA-256 checksum is always required. |
+| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, local only, dumps.wikimedia.org | Advanced |
 
 ## Languages
 
@@ -148,6 +153,8 @@ Example `mcp.json` after start-up:
 ├── zim/*.zim                 the downloaded Wikipedia
 └── src/                      server, web interface and texts in four languages
 ```
+
+Repository extras: `kasaii.json` (KASAII store card) and `assets/` (icon and screenshots).
 
 ## Checking it with KASAII
 

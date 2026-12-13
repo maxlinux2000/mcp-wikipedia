@@ -68,6 +68,10 @@ input:focus,select:focus{border-color:var(--accent)}
 .empty{color:var(--muted);padding:30px;text-align:center}
 .notice{padding:12px 14px;border-radius:10px;background:var(--chip);border-left:3px solid var(--warn);margin-bottom:14px}
 .notice.err{border-left-color:var(--err)}
+.setup{border:2px solid var(--accent);border-radius:12px;padding:16px 18px;margin-bottom:16px;background:var(--panel)}
+.setup h2{font:600 19px var(--serif);margin:0 0 4px}
+.setup.done{border-color:var(--ok)}
+.setup-mode nav button[data-tab=search],.setup-mode nav button[data-tab=status]{display:none}
 h2.sec{font:600 17px var(--serif);margin:4px 0 10px}
 table{width:100%;border-collapse:collapse}
 td,th{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -120,6 +124,8 @@ dt{color:var(--muted);font-size:13px} dd{margin:0}
 
   <!-- BIBLIOTECA -->
   <section class="tab" id="tab-library">
+    <div id="setupBox" class="setup" style="display:none"></div>
+    <div id="kiwixBox" class="notice err" style="display:none"></div>
     <div class="grid2">
       <div class="card">
         <div class="pad" style="padding-bottom:4px"><h2 class="sec" data-i18n="zims_here"></h2>
@@ -195,7 +201,7 @@ const I18N = {
     dl_started: "Descarga iniciada", cancelling: "Cancelando…", dl_progress: "{p} % · {a} de {b}",
     dl_done: "✅ Descarga terminada", dl_cancelled: "Cancelada (se puede reanudar)",
     stopped: "parado", not_found: "no encontrado", token_yes: "sí (Bearer)", token_no: "no", folder: "Carpeta",
-    version: "Versión", settings_saved: "Ajustes guardados", kiwix_restarted: "kiwix-serve reiniciado"
+    version: "Versión", setup_pending: "Pendiente de configurar", setup_text_kx: "La Wikipedia ya está descargada: solo falta kiwix-serve, el programa que la sirve.", kx_title: "Falta kiwix-serve", kx_text: "Es el programa que sirve la Wikipedia descargada. Sin él, la Wikipedia no se puede usar aunque esté descargada.", kx_btn: "Descargar kiwix-serve", kx_hint: "También puedes instalarlo con el sistema (Linux: sudo apt install kiwix-tools) y reiniciar el servidor.", kx_done: "✅ kiwix-serve instalado", setup_title: "⚙ Configuración inicial", setup_text: "Elige la versión de Wikipedia que quieres descargar (puedes cambiar el idioma). Al terminar, se usará automáticamente y KASAII mostrará la Wikipedia normal.", setup_done: "✅ La Wikipedia está lista: ya se puede usar en el chat.", open_wiki: "Abrir la Wikipedia", settings_saved: "Ajustes guardados", kiwix_restarted: "kiwix-serve reiniciado"
   },
   en: {
     title_html: '<span>Local</span> Wikipedia', page_title: "Local Wikipedia · KASAII",
@@ -219,7 +225,7 @@ const I18N = {
     dl_started: "Download started", cancelling: "Cancelling…", dl_progress: "{p} % · {a} of {b}",
     dl_done: "✅ Download finished", dl_cancelled: "Cancelled (can be resumed)",
     stopped: "stopped", not_found: "not found", token_yes: "yes (Bearer)", token_no: "no", folder: "Folder",
-    version: "Version", settings_saved: "Settings saved", kiwix_restarted: "kiwix-serve restarted"
+    version: "Version", setup_pending: "Setup pending", setup_text_kx: "Wikipedia is already downloaded: only kiwix-serve, the program that serves it, is missing.", kx_title: "kiwix-serve is missing", kx_text: "It is the program that serves the downloaded Wikipedia. Without it, Wikipedia cannot be used even if it is downloaded.", kx_btn: "Download kiwix-serve", kx_hint: "You can also install it with your system (Linux: sudo apt install kiwix-tools) and restart the server.", kx_done: "✅ kiwix-serve installed", setup_title: "⚙ First-time setup", setup_text: "Choose the Wikipedia edition to download (you can change the language). When it finishes it is used automatically and KASAII shows the normal Wikipedia.", setup_done: "✅ Wikipedia is ready: it can now be used in the chat.", open_wiki: "Open Wikipedia", settings_saved: "Settings saved", kiwix_restarted: "kiwix-serve restarted"
   },
   fr: {
     title_html: 'Wikipédia <span>locale</span>', page_title: "Wikipédia locale · KASAII",
@@ -243,7 +249,7 @@ const I18N = {
     dl_started: "Téléchargement lancé", cancelling: "Annulation…", dl_progress: "{p} % · {a} sur {b}",
     dl_done: "✅ Téléchargement terminé", dl_cancelled: "Annulé (peut être repris)",
     stopped: "arrêté", not_found: "introuvable", token_yes: "oui (Bearer)", token_no: "non", folder: "Dossier",
-    version: "Version", settings_saved: "Réglages enregistrés", kiwix_restarted: "kiwix-serve redémarré"
+    version: "Version", setup_pending: "Configuration à faire", setup_text_kx: "La Wikipédia est déjà téléchargée : il ne manque que kiwix-serve, le programme qui la sert.", kx_title: "kiwix-serve manque", kx_text: "C'est le programme qui sert la Wikipédia téléchargée. Sans lui, la Wikipédia ne peut pas être utilisée, même téléchargée.", kx_btn: "Télécharger kiwix-serve", kx_hint: "Vous pouvez aussi l'installer avec votre système (Linux : sudo apt install kiwix-tools) puis redémarrer le serveur.", kx_done: "✅ kiwix-serve installé", setup_title: "⚙ Configuration initiale", setup_text: "Choisissez la version de Wikipédia à télécharger (vous pouvez changer la langue). À la fin, elle est utilisée automatiquement et KASAII affiche la Wikipédia normale.", setup_done: "✅ La Wikipédia est prête : elle peut maintenant être utilisée dans le chat.", open_wiki: "Ouvrir la Wikipédia", settings_saved: "Réglages enregistrés", kiwix_restarted: "kiwix-serve redémarré"
   },
   it: {
     title_html: 'Wikipedia <span>locale</span>', page_title: "Wikipedia locale · KASAII",
@@ -267,12 +273,14 @@ const I18N = {
     dl_started: "Download avviato", cancelling: "Annullamento…", dl_progress: "{p} % · {a} di {b}",
     dl_done: "✅ Download completato", dl_cancelled: "Annullato (si può riprendere)",
     stopped: "fermo", not_found: "non trovato", token_yes: "sì (Bearer)", token_no: "no", folder: "Cartella",
-    version: "Versione", settings_saved: "Impostazioni salvate", kiwix_restarted: "kiwix-serve riavviato"
+    version: "Versione", setup_pending: "Da configurare", setup_text_kx: "La Wikipedia è già scaricata: manca solo kiwix-serve, il programma che la serve.", kx_title: "Manca kiwix-serve", kx_text: "È il programma che serve la Wikipedia scaricata. Senza di esso, la Wikipedia non si può usare anche se è scaricata.", kx_btn: "Scarica kiwix-serve", kx_hint: "Puoi anche installarlo con il sistema (Linux: sudo apt install kiwix-tools) e riavviare il server.", kx_done: "✅ kiwix-serve installato", setup_title: "⚙ Configurazione iniziale", setup_text: "Scegli la versione di Wikipedia da scaricare (puoi cambiare la lingua). Al termine verrà usata automaticamente e KASAII mostrerà la Wikipedia normale.", setup_done: "✅ La Wikipedia è pronta: ora si può usare nella chat.", open_wiki: "Apri la Wikipedia", settings_saved: "Impostazioni salvate", kiwix_restarted: "kiwix-serve riavviato"
   }
 };
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("embed") === "kasaii";
 const IN_FRAME = window.parent !== window;
+const SETUP = location.pathname.replace(/\/+$/, "") === "/setup";  // configuración inicial (setup_url)
+let setupListed = false;
 let STATUS = null, CURRENT = null, pollTimer = null;
 const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
 let LANG = normLang(params.get("lang")) || (navigator.languages || [navigator.language]).map(normLang).find(Boolean) || "en";
@@ -292,7 +300,7 @@ function applyStatic(){
 function setLang(l){
   const n = normLang(l); if (!n || n === LANG) return;
   LANG = n; applyStatic();
-  $("#avail").innerHTML = "";
+  $("#avail").innerHTML = ""; setupListed = false;
   if (STATUS) refresh();
   if (CURRENT) openArticle(CURRENT.path, CURRENT.words);
 }
@@ -304,6 +312,7 @@ function setTheme(th){
 }
 setTheme(params.get("theme"));
 if (EMBED) document.body.classList.add("embed");
+if (SETUP) document.body.classList.add("setup-mode");
 window.addEventListener("message", (e) => {
   if (e.source !== window.parent) return;
   const d = e.data || {};
@@ -358,13 +367,14 @@ document.querySelectorAll("nav button[data-tab]").forEach(b => b.onclick = () =>
 async function refresh(){
   try { STATUS = await api("/api/status"); } catch(e){ setPill("err", t("no_response")); return; }
   const k = STATUS.kiwix;
-  setPill(k.ready ? "ok" : "err", k.ready ? t("kiwix_on") : t("kiwix_off"));
+  if (STATUS.setup) setPill("warn", t("setup_pending"));
+  else setPill(k.ready ? "ok" : "err", k.ready ? t("kiwix_on") : t("kiwix_off"));
   $("#zpill").textContent = STATUS.zim || t("no_zim");
   $("#searchNotice").innerHTML = k.ready ? "" :
     `<div class="notice err">${esc(k.error || t("kiwix_not_running"))}
      ${STATUS.zims.length ? "" : ` <a href="#" id="goLib">${esc(t("go_library"))}</a>`}</div>`;
   const gl = $("#goLib"); if (gl) gl.onclick = (e)=>{e.preventDefault(); document.querySelector('nav button[data-tab=library]').click();};
-  renderLibrary(); renderStatus(); renderDownload();
+  renderLibrary(); renderStatus(); renderDownload(); renderKiwix(); renderSetup();
   schedule();
 }
 function setPill(kind, text){
@@ -373,8 +383,48 @@ function setPill(kind, text){
 }
 function schedule(){
   clearTimeout(pollTimer);
-  const busy = STATUS && STATUS.download.status === "downloading";
+  const busy = STATUS && (STATUS.download.status === "downloading" ||
+                          (STATUS.kiwix_install && STATUS.kiwix_install.status === "downloading"));
   pollTimer = setTimeout(refresh, busy ? 1500 : 10000);
+}
+
+/* ---------- kiwix-serve ausente ---------- */
+function renderKiwix(){
+  const box = $("#kiwixBox"), k = STATUS.kiwix, ki = STATUS.kiwix_install || {status: "idle"};
+  if (k.binary && ki.status !== "downloading"){ box.style.display = "none"; return; }
+  box.style.display = "";
+  let body;
+  if (ki.status === "downloading"){
+    const pct = ki.total ? ki.done * 100 / ki.total : 0;
+    body = `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+            <div class="muted">${esc(ki.total ? t("dl_progress", {p: pct1(pct), a: human(ki.done), b: human(ki.total)}) : t("reading_list"))}</div>`;
+  } else {
+    body = `<div class="row" style="margin-top:8px"><button class="btn primary" id="kxbtn">${esc(t("kx_btn"))}</button></div>
+            ${ki.status === "error" ? `<p style="color:var(--err)">❌ ${esc(ki.error)}</p>` : ""}
+            <p class="muted" style="font-size:13px;margin:8px 0 0">${esc(t("kx_hint"))}</p>`;
+  }
+  box.innerHTML = `<b>${esc(t("kx_title"))}</b><div class="muted">${esc(t("kx_text"))}</div>${body}`;
+  const b = $("#kxbtn");
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    try { await api("/api/kiwix/install", {}); } catch(e){ toast(e.message); }
+    refresh();
+  };
+}
+
+/* ---------- configuración inicial ---------- */
+function renderSetup(){
+  const box = $("#setupBox");
+  if (!SETUP){ box.style.display = "none"; return; }
+  box.style.display = "";
+  const done = !STATUS.setup && STATUS.kiwix.ready;
+  box.classList.toggle("done", done);
+  box.innerHTML = done
+    ? `<h2>${esc(t("setup_title"))}</h2><p>${esc(t("setup_done"))}</p>
+       <a class="btn primary" href="/${esc(location.search)}">${esc(t("open_wiki"))}</a>`
+    : `<h2>${esc(t("setup_title"))}</h2><p class="muted" style="margin:4px 0 0">${esc(t(STATUS.zims.length ? "setup_text_kx" : "setup_text"))}</p>`;
+  // sin ningún ZIM, muestra ya las versiones disponibles
+  if (!done && !setupListed && !STATUS.zims.length){ setupListed = true; $("#dlist").click(); }
 }
 
 /* ---------- buscar ---------- */
@@ -391,7 +441,11 @@ $("#sform").onsubmit = async (e) => {
       box.querySelectorAll(".result").forEach(x=>x.classList.remove("on")); el.classList.add("on");
       openArticle(results[+el.dataset.i].path);
     });
-    box.querySelector(".result").click();
+    // abre el primer artículo de verdad (no una página de desambiguación)
+    const fold = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    let first = results.findIndex(r => !r.disambiguation && fold(r.title) === fold(q));  // título exacto
+    if (first < 0) first = results.findIndex(r => !r.disambiguation);
+    box.querySelectorAll(".result")[first >= 0 ? first : 0].click();
   } catch(err){ box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 };
 
@@ -522,7 +576,8 @@ $("#krestart").onclick = async (e) => {
 };
 
 applyStatic();
-refresh();
+if (SETUP) document.querySelector('nav button[data-tab=library]').click();
+else refresh();
 </script>
 </body>
 </html>

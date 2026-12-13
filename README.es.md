@@ -47,6 +47,10 @@ En Windows, las mismas opciones con `install-windows.bat`.
 
 El instalador copia el servidor a `~/IA/MCP/wikipedia/` (o `$IA_DIR/MCP/wikipedia/`), crea su entorno de Python, consigue kiwix-serve, descarga la Wikipedia elegida y quita los servicios que crearon versiones anteriores. No arranca nada: **abre KASAII o pulsa ▶ en 🧠 → Servidores MCP**.
 
+### Desde la tienda de KASAII
+
+KASAII lo instala con un botón gracias a la ficha `kasaii.json` de este repositorio (`install.sh --home {target} --no-service -y`, o `install-windows.bat` con las mismas opciones). Esa instalación es ligera: solo código y dependencias, en pocos minutos. La Wikipedia se elige y se descarga después, en la **configuración inicial**: mientras no hay ningún ZIM (o falta kiwix-serve, que entonces se puede descargar ahí mismo), el servidor anuncia `setup_url` en `mcp.json`, KASAII muestra una pestaña ⚙ en su panel 📚 y, en cuanto se descarga una Wikipedia, el servidor quita `setup_url` y aparece la interfaz web normal.
+
 ### Versiones de Wikipedia
 
 | Versión | Contenido |
@@ -87,7 +91,8 @@ Todo está en `mcp-wikipedia.env`, dentro de la carpeta del servidor (una línea
 | `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Tamaño de los extractos |
 | `MCP_WIKIPEDIA_TOKEN` | (vacío) | Token Bearer opcional; `mcp.json` lo anuncia con `token_env` |
 | `MCP_PORT` / `KIWIX_PORT` | (vacío) | Puertos fijos; vacío = automático (por encima de 10000) |
-| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, `*`, dumps.wikimedia.org | Avanzado |
+| `KIWIX_TOOLS_VERSION` | (vacío) | Fija la versión de kiwix-tools que se descarga (vacío = la más reciente). Siempre se exige su suma SHA-256 publicada. |
+| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, solo este equipo, dumps.wikimedia.org | Avanzado |
 
 ## Idiomas
 
@@ -148,6 +153,8 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
 ├── zim/*.zim                 la Wikipedia descargada
 └── src/                      servidor, interfaz web y textos en cuatro idiomas
 ```
+
+En el repositorio, además: `kasaii.json` (ficha de la tienda de KASAII) y `assets/` (icono y capturas).
 
 ## Comprobación con KASAII
 

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "id": "wikipedia",
+  "version": "2.0.0",
+  "name": {
+    "es": "Wikipedia",
+    "en": "Wikipedia",
+    "fr": "Wikipédia",
+    "it": "Wikipedia"
+  },
+  "summary": {
+    "es": "La Wikipedia entera en tu equipo, sin conexión, para que la IA no invente.",
+    "en": "The whole Wikipedia on your computer, offline, so the AI doesn't make things up.",
+    "fr": "Toute la Wikipédia sur votre ordinateur, hors ligne : l'IA n'invente plus rien.",
+    "it": "Tutta Wikipedia sul tuo computer, offline, perché l'IA non inventi."
+  },
+  "description": {
+    "es": "Wikipedia sin conexión para tu IA local. El modelo consulta los artículos y los recibe en Markdown limpio con su fuente, en lugar de inventar.\n\n- **La primera vez** eliges el idioma y la versión (solo introducciones, artículos completos sin imágenes o con imágenes) y se descarga, con barra de progreso. La descarga se puede parar y reanudar.\n- **En el chat**, el modelo busca y lee artículos por su cuenta, y cita de dónde sale cada dato.\n- **En el panel 📚** puedes buscar y leer artículos, añadirlos al chat y descargar otras Wikipedias.\n\nFunciona en Linux, macOS y Windows. Una vez descargada, no necesita internet.",
+    "en": "Offline Wikipedia for your local AI. The model looks up articles and gets them as clean Markdown with their source, instead of making things up.\n\n- **The first time** you choose the language and edition (introductions only, full articles without images, or with images) and it downloads, with a progress bar. The download can be stopped and resumed.\n- **In the chat**, the model searches and reads articles on its own, and cites where each fact comes from.\n- **In the 📚 panel** you can search and read articles, add them to the chat and download other Wikipedias.\n\nRuns on Linux, macOS and Windows. Once downloaded, it needs no internet.",
+    "fr": "Wikipédia hors ligne pour votre IA locale. Le modèle consulte les articles et les reçoit en Markdown propre avec leur source, au lieu d'inventer.\n\n- **La première fois**, vous choisissez la langue et la version (introductions seules, articles complets sans images ou avec images) et elle se télécharge, avec une barre de progression. Le téléchargement peut être arrêté et repris.\n- **Dans le chat**, le modèle cherche et lit les articles tout seul, et cite l'origine de chaque information.\n- **Dans le panneau 📚**, vous pouvez chercher et lire des articles, les ajouter au chat et télécharger d'autres Wikipédias.\n\nFonctionne sous Linux, macOS et Windows. Une fois téléchargée, elle n'a pas besoin d'internet.",
+    "it": "Wikipedia offline per la tua IA locale. Il modello consulta gli articoli e li riceve in Markdown pulito con la fonte, invece di inventare.\n\n- **La prima volta** scegli la lingua e la versione (solo introduzioni, articoli completi senza immagini o con immagini) e viene scaricata, con una barra di avanzamento. Il download si può fermare e riprendere.\n- **Nella chat**, il modello cerca e legge gli articoli da solo, e cita da dove viene ogni informazione.\n- **Nel pannello 📚** puoi cercare e leggere articoli, aggiungerli alla chat e scaricare altre Wikipedia.\n\nFunziona su Linux, macOS e Windows. Una volta scaricata, non serve internet."
+  },
+  "emoji": "🌐",
+  "icon": "assets/icon.svg",
+  "screenshots": [
+    "assets/screenshot-1.png",
+    "assets/screenshot-2.png",
+    "assets/screenshot-3.png"
+  ],
+  "category": "knowledge",
+  "tags": ["wikipedia", "encyclopedia", "enciclopedia", "encyclopédie", "offline", "kiwix"],
+  "tools": [
+    {
+      "name": "get_article",
+      "description": {
+        "es": "Lee un artículo de la Wikipedia local y lo devuelve en Markdown con su fuente",
+        "en": "Reads an article from the local Wikipedia and returns it as Markdown with its source",
+        "fr": "Lit un article de la Wikipédia locale et le renvoie en Markdown avec sa source",
+        "it": "Legge un articolo della Wikipedia locale e lo restituisce in Markdown con la fonte"
+      },
+      "examples": {
+        "es": ["¿Quién fue Hipatia de Alejandría?", "Busca en la Wikipedia «Divina comedia» y dime quién la escribió"],
+        "en": ["Who was Hypatia of Alexandria?", "Look up “Divine Comedy” on Wikipedia and tell me who wrote it"],
+        "fr": ["Qui était Hypatie d'Alexandrie ?", "Cherche « Divine Comédie » sur Wikipédia et dis-moi qui l'a écrite"],
+        "it": ["Chi era Ipazia di Alessandria?", "Cerca «Divina Commedia» su Wikipedia e dimmi chi l'ha scritta"]
+      }
+    },
+    {
+      "name": "list_articles",
+      "description": {
+        "es": "Lista los artículos que coinciden con una búsqueda, para elegir el correcto",
+        "en": "Lists the articles matching a search, to pick the right one",
+        "fr": "Liste les articles correspondant à une recherche, pour choisir le bon",
+        "it": "Elenca gli articoli che corrispondono a una ricerca, per scegliere quello giusto"
+      },
+      "examples": {
+        "es": ["¿Qué artículos hay sobre Julio César?"],
+        "en": ["Which articles are there about Julius Caesar?"],
+        "fr": ["Quels articles y a-t-il sur Jules César ?"],
+        "it": ["Quali articoli ci sono su Giulio Cesare?"]
+      }
+    }
+  ],
+  "requirements": {
+    "os": ["linux", "macos", "windows"],
+    "ram_gb": 1,
+    "disk_gb": 0.2,
+    "disk_after_setup_gb": 15,
+    "programs": [
+      {"name": "kiwix-tools", "bundled": true},
+      {"name": "Python 3.9+", "bundled": false}
+    ]
+  },
+  "setup": {
+    "needed": true,
+    "summary": {
+      "es": "Elegir idioma y versión de la Wikipedia y descargarla (de unos cientos de MB a más de 100 GB)",
+      "en": "Choose the Wikipedia language and edition and download it (from a few hundred MB to over 100 GB)",
+      "fr": "Choisir la langue et la version de Wikipédia et la télécharger (de quelques centaines de Mo à plus de 100 Go)",
+      "it": "Scegliere lingua e versione di Wikipedia e scaricarla (da qualche centinaio di MB a oltre 100 GB)"
+    }
+  },
+  "permissions": {
+    "network": {
+      "es": "Solo para descargar la Wikipedia (dumps.wikimedia.org) y kiwix-tools (download.kiwix.org). Las preguntas del chat no salen del equipo.",
+      "en": "Only to download Wikipedia (dumps.wikimedia.org) and kiwix-tools (download.kiwix.org). Chat questions never leave the computer.",
+      "fr": "Uniquement pour télécharger Wikipédia (dumps.wikimedia.org) et kiwix-tools (download.kiwix.org). Les questions du chat ne quittent pas l'ordinateur.",
+      "it": "Solo per scaricare Wikipedia (dumps.wikimedia.org) e kiwix-tools (download.kiwix.org). Le domande della chat non lasciano il computer."
+    },
+    "files": {
+      "es": "Solo escribe en su propia carpeta (IA/MCP/wikipedia).",
+      "en": "Only writes inside its own folder (IA/MCP/wikipedia).",
+      "fr": "N'écrit que dans son propre dossier (IA/MCP/wikipedia).",
+      "it": "Scrive solo nella propria cartella (IA/MCP/wikipedia)."
+    }
+  },
+  "data": ["zim/"],
+  "install": {
+    "posix": ["sh", "install.sh", "--home", "{target}", "--no-service", "-y"],
+    "windows": ["cmd", "/c", "install-windows.bat", "--home", "{target}", "--no-service", "-y"]
+  },
+  "homepage": "https://github.com/maxlinux2000/mcp-wikipedia"
+}

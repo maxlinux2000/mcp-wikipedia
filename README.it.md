@@ -47,6 +47,10 @@ Su Windows, le stesse opzioni con `install-windows.bat`.
 
 L'installer copia il server in `~/IA/MCP/wikipedia/` (o `$IA_DIR/MCP/wikipedia/`), crea il suo ambiente Python, ottiene kiwix-serve, scarica la Wikipedia scelta e rimuove i servizi creati dalle versioni precedenti. Non avvia nulla: **apri KASAII o premi ▶ in 🧠 → Server MCP**.
 
+### Dallo store di KASAII
+
+KASAII lo installa con un clic grazie alla scheda `kasaii.json` di questo repository (`install.sh --home {target} --no-service -y`, o `install-windows.bat` con le stesse opzioni). Questa installazione è leggera: solo codice e dipendenze, in pochi minuti. La Wikipedia si sceglie e si scarica dopo, nella **configurazione iniziale**: finché non c'è nessuno ZIM (o manca kiwix-serve, che allora si può scaricare lì stesso), il server annuncia `setup_url` in `mcp.json`, KASAII mostra una scheda ⚙ nel suo pannello 📚 e, appena si scarica una Wikipedia, il server toglie `setup_url` e compare l'interfaccia web normale.
+
 ### Versioni di Wikipedia
 
 | Versione | Contenuto |
@@ -87,7 +91,8 @@ Tutto è in `mcp-wikipedia.env`, nella cartella del server (una riga `CHIAVE=val
 | `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Dimensione degli estratti |
 | `MCP_WIKIPEDIA_TOKEN` | (vuoto) | Token Bearer facoltativo; `mcp.json` lo annuncia con `token_env` |
 | `MCP_PORT` / `KIWIX_PORT` | (vuoto) | Porte fisse; vuoto = automatico (sopra 10000) |
-| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, `*`, dumps.wikimedia.org | Avanzato |
+| `KIWIX_TOOLS_VERSION` | (vuoto) | Fissa la versione di kiwix-tools scaricata (vuoto = la più recente). Il suo checksum SHA-256 pubblicato è sempre obbligatorio. |
+| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, solo questo computer, dumps.wikimedia.org | Avanzato |
 
 ## Lingue
 
@@ -148,6 +153,8 @@ Esempio di `mcp.json` dopo l'avvio:
 ├── zim/*.zim                 la Wikipedia scaricata
 └── src/                      server, interfaccia web e testi in quattro lingue
 ```
+
+Nel repository, in più: `kasaii.json` (scheda dello store di KASAII) e `assets/` (icona e screenshot).
 
 ## Verifica con KASAII
 

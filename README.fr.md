@@ -47,6 +47,10 @@ Sous Windows, les mêmes options avec `install-windows.bat`.
 
 L'installateur copie le serveur dans `~/IA/MCP/wikipedia/` (ou `$IA_DIR/MCP/wikipedia/`), crée son environnement Python, obtient kiwix-serve, télécharge la Wikipédia choisie et supprime les services créés par les anciennes versions. Il ne démarre rien : **ouvrez KASAII ou appuyez sur ▶ dans 🧠 → Serveurs MCP**.
 
+### Depuis la boutique KASAII
+
+KASAII l'installe en un clic grâce à la fiche `kasaii.json` de ce dépôt (`install.sh --home {target} --no-service -y`, ou `install-windows.bat` avec les mêmes options). Cette installation est légère : seulement le code et les dépendances, en quelques minutes. La Wikipédia se choisit et se télécharge ensuite, lors de la **configuration initiale** : tant qu'il n'y a aucun ZIM (ou que kiwix-serve manque, qu'on peut alors télécharger au même endroit), le serveur annonce `setup_url` dans `mcp.json`, KASAII affiche un onglet ⚙ dans son panneau 📚 et, dès qu'une Wikipédia est téléchargée, le serveur retire `setup_url` et l'interface web normale apparaît.
+
 ### Versions de Wikipédia
 
 | Version | Contenu |
@@ -87,7 +91,8 @@ Tout se trouve dans `mcp-wikipedia.env`, dans le dossier du serveur (une ligne `
 | `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Taille des extraits |
 | `MCP_WIKIPEDIA_TOKEN` | (vide) | Jeton Bearer facultatif ; `mcp.json` l'annonce avec `token_env` |
 | `MCP_PORT` / `KIWIX_PORT` | (vide) | Ports fixes ; vide = automatique (au-dessus de 10000) |
-| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, `*`, dumps.wikimedia.org | Avancé |
+| `KIWIX_TOOLS_VERSION` | (vide) | Fixe la version de kiwix-tools téléchargée (vide = la plus récente). Sa somme SHA-256 publiée est toujours exigée. |
+| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, cet ordinateur seulement, dumps.wikimedia.org | Avancé |
 
 ## Langues
 
@@ -148,6 +153,8 @@ Exemple de `mcp.json` après démarrage :
 ├── zim/*.zim                 la Wikipédia téléchargée
 └── src/                      serveur, interface web et textes en quatre langues
 ```
+
+Dans le dépôt, en plus : `kasaii.json` (fiche de la boutique KASAII) et `assets/` (icône et captures).
 
 ## Vérification avec KASAII
 

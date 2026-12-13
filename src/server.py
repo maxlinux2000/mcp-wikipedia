@@ -79,6 +79,7 @@ try:
     from fastapi import FastAPI, HTTPException, Request, Response
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import FileResponse, JSONResponse
+    import kiwix_tools
     import wiki
     import zim_download
 except ImportError as e:  # pragma: no cover
@@ -89,6 +90,7 @@ WEBUI = Path(__file__).resolve().parent / "webui" / "index.html"
 ICON = Path(__file__).resolve().parent / "webui" / "icon.svg"
 SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LOCAL_ORIGIN_RE = re.compile(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", re.I)
 
 
 # =========================================================================== estado
@@ -104,6 +106,9 @@ class AppState:
         self.dl_cancel = threading.Event()
         self.dl_thread = None
         self.dl_error = None
+        self.kx = {"status": "idle", "done": 0, "total": 0}
+        self.kx_thread = None
+        self.kx_error = None
 
     # -- kiwix
     def start_kiwix(self, preferred_port=None) -> None:
@@ -145,6 +150,10 @@ class AppState:
                     last = e
                     exclude.add(port)
                     log(t("log_kiwix_port_failed", port=port, err=i18n.render(e)))
+                    # un segundo intento solo si se cerró enseguida (puerto ocupado…), no si no respondió:
+                    # así el servidor se anuncia siempre antes de los 25 s que espera KASAII
+                    if not (isinstance(e, LocalizedError) and e.key == "kiwix_exited"):
+                        break
             self.kiwix_error = LocalizedError("kiwix_failed", err=last)
 
     def restart_kiwix(self) -> None:
@@ -155,7 +164,41 @@ class AppState:
             self.settings = rt.Settings.load()
             self.start_kiwix(prev)
             if self.port:
-                rt.write_mcp_json(self.port, self.kiwix.port if self.kiwix_ready() else prev, self.settings.token)
+                rt.write_mcp_json(self.port, self.kiwix.port if self.kiwix_ready() else prev, self.settings.token,
+                                  setup=self.needs_setup())
+
+    def needs_setup(self) -> bool:
+        """Falta la configuración inicial: no hay kiwix-serve o no hay ningún ZIM."""
+        return not rt.find_kiwix(self.settings) or not rt.list_zims(self.settings.zim_dir)
+
+    def install_kiwix(self) -> None:
+        """Descarga kiwix-tools a bin/ en segundo plano (desde la configuración inicial)."""
+        if self.kx_thread and self.kx_thread.is_alive():
+            raise LocalizedError("api_kiwix_busy")
+        self.kx = {"status": "downloading", "done": 0, "total": 0}
+        self.kx_error = None
+
+        def progress(done, total):
+            self.kx["done"], self.kx["total"] = done, total
+
+        for key in ("KIWIX_TOOLS_VERSION", "KIWIX_TOOLS_MIRROR"):  # del .env al entorno de kiwix_tools
+            if self.settings.get(key):
+                os.environ[key] = self.settings.get(key)
+
+        def run():
+            try:
+                exe = kiwix_tools.install(rt.ROOT / "bin", progress, log=log)
+                rt.update_env_file(rt.ENV_FILE, {"KIWIX_SERVE": ""})  # el de bin/ tiene prioridad
+                log(t("log_kiwix_installed", path=exe))
+                self.kx["status"] = "done"
+                self.restart_kiwix()
+            except Exception as e:
+                self.kx_error = e
+                self.kx["status"] = "error"
+                log("❌ " + i18n.render(e))
+
+        self.kx_thread = threading.Thread(target=run, name="kiwix-install", daemon=True)
+        self.kx_thread.start()
 
     def kiwix_ready(self) -> bool:
         return bool(self.kiwix and self.kiwix.running() and not self.kiwix_error)
@@ -436,10 +479,12 @@ def ui_guard(request: Request) -> None:
 
 def build_app() -> FastAPI:
     app = FastAPI(title="mcp-wikipedia", version=rt.VERSION, docs_url=None, redoc_url=None, openapi_url=None)
-    origins = STATE.settings.cors_origins
+    extra = STATE.settings.cors_origins
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
+        # páginas de este equipo (p. ej. la WebUI de KASAII) y, si se configuran, otros orígenes
+        allow_origin_regex=LOCAL_ORIGIN_RE.pattern,
+        allow_origins=extra,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
         expose_headers=["Mcp-Session-Id"],
@@ -449,6 +494,11 @@ def build_app() -> FastAPI:
     async def mcp_post(request: Request):
         if not _host_ok(request):
             return JSONResponse(rpc_error(None, -32600, "Host not allowed"), status_code=403)
+        # KASAII llama desde su servidor (sin Origin). Una web abierta en el navegador manda su Origin:
+        # se rechaza salvo que sea de este equipo o esté en MCP_CORS_ORIGINS ("*" = cualquiera).
+        origin = (request.headers.get("origin") or "").rstrip("/")
+        if origin and not LOCAL_ORIGIN_RE.match(origin) and "*" not in extra and origin not in extra:
+            return JSONResponse(rpc_error(None, -32600, "Origin not allowed"), status_code=403)
         token = STATE.settings.token
         if token:
             got = request.headers.get("authorization", "")
@@ -486,6 +536,11 @@ def build_app() -> FastAPI:
     async def icon():
         return FileResponse(ICON, media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
 
+    @app.get("/setup")
+    async def setup_page():
+        # La misma página: con la ruta /setup se abre en modo «configuración inicial»
+        return FileResponse(WEBUI, media_type="text/html", headers={"Cache-Control": "no-cache"})
+
     @app.get("/")
     async def index():
         return FileResponse(WEBUI, media_type="text/html", headers={"Cache-Control": "no-cache"})
@@ -509,8 +564,9 @@ def build_app() -> FastAPI:
             "zims": zims, "partial": partial, "zim_dir": str(s.zim_dir),
             "settings": {"lang": s.lang, "default_max_words": s.default_max_words,
                          "max_words_limit": s.max_words_limit},
-            "token": bool(s.token), "folder": str(rt.ROOT),
+            "token": bool(s.token), "folder": str(rt.ROOT), "setup": STATE.needs_setup(),
             "download": {**STATE.dl, "error": show(STATE.dl_error) if STATE.dl_error else ""},
+            "kiwix_install": {**STATE.kx, "error": show(STATE.kx_error) if STATE.kx_error else ""},
             "lang": REQ_LANG.get(),
         }
 
@@ -602,6 +658,9 @@ def build_app() -> FastAPI:
             p.unlink()
         except FileNotFoundError:
             raise HTTPException(404, tr("api_not_found"))
+        if STATE.needs_setup():  # se borró el último ZIM: vuelve la configuración inicial
+            rt.write_mcp_json(STATE.port, STATE.kiwix.port if STATE.kiwix_ready() else None,
+                              STATE.settings.token, setup=True)
         return {"ok": True}
 
     @app.post("/api/settings")
@@ -632,6 +691,15 @@ def build_app() -> FastAPI:
         STATE.settings = rt.Settings.load()
         if lang_changed:
             await asyncio.to_thread(STATE.restart_kiwix)
+        return {"ok": True}
+
+    @app.post("/api/kiwix/install")
+    async def api_kiwix_install(request: Request):
+        ui_guard(request)
+        try:
+            STATE.install_kiwix()
+        except LocalizedError as e:
+            raise HTTPException(409, show(e))
         return {"ok": True}
 
     @app.post("/api/kiwix/restart")
@@ -681,7 +749,8 @@ def main(argv=None) -> int:
         sock = rt.bind_listen(pinned or prev.get("port") or rt.DEFAULT_MCP_PORT, exclude, pinned=bool(pinned))
         STATE.port = sock.getsockname()[1]
         # 3) y solo entonces escribir mcp.json
-        rt.write_mcp_json(STATE.port, STATE.kiwix.port if STATE.kiwix_ready() else None, settings.token)
+        rt.write_mcp_json(STATE.port, STATE.kiwix.port if STATE.kiwix_ready() else None, settings.token,
+                          setup=STATE.needs_setup())
         log(t("log_mcp_ready", url=f"http://127.0.0.1:{STATE.port}/mcp"))
         log(t("log_webui", url=f"http://127.0.0.1:{STATE.port}/"))
         if STATE.kiwix_error:
