@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikipedia local · KASAII</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1c19; --muted:#6b6860; --line:#e3e0d7;
+  --accent:#2f5d8a; --accent-ink:#fff; --ok:#2e7d4f; --warn:#b26a00; --err:#b3261e; --chip:#eeece5;
+  --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --mono: ui-monospace,"SF Mono",Consolas,monospace;
+}
+[data-theme=dark]{
+  --bg:#16171a; --panel:#1e2024; --ink:#e7e5df; --muted:#9a978f; --line:#2e3036;
+  --accent:#7fb0e0; --accent-ink:#0f1419; --ok:#6cc391; --warn:#e2a64b; --err:#f08a82; --chip:#2a2c31;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header .logo{font-size:26px;line-height:1}
+header h1{font:600 20px var(--serif);margin:0;letter-spacing:.2px}
+header h1 span{color:var(--muted);font-weight:400}
+.embed header{display:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)} .dot.err{background:var(--err)} .dot.warn{background:var(--warn)}
+nav{display:flex;gap:2px;padding:0 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+.embed nav{padding:0 12px}
+nav button{background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent)}
+nav .spacer{flex:1}
+main{padding:18px 22px}
+.embed main{padding:12px}
+.tab{display:none}.tab.on{display:block}
+.searchbar{display:flex;gap:8px;margin-bottom:14px}
+input[type=text],input[type=number],select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.searchbar input{flex:1;font-size:16px}
+.btn{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap;color:var(--ink);text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.split{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.results{max-height:calc(100vh - 190px);overflow:auto}
+.result{padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.result:last-child{border-bottom:0}
+.result:hover,.result.on{background:var(--chip)}
+.result b{display:block;font-family:var(--serif);font-size:16px;font-weight:600}
+.result small{color:var(--muted);display:block;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.article{padding:22px 28px;min-height:240px}
+.article .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.article .tools .spacer{flex:1}
+.prose{font-family:var(--serif);font-size:17px;line-height:1.65;max-width:72ch}
+.prose h1{font-size:30px;line-height:1.2;margin:.2em 0 .5em;font-weight:600}
+.prose h2{font-size:22px;margin:1.4em 0 .4em;padding-bottom:4px;border-bottom:1px solid var(--line);font-weight:600}
+.prose h3,.prose h4,.prose h5,.prose h6{font-size:18px;margin:1.2em 0 .3em}
+.prose p{margin:.6em 0}
+.prose ul{padding-left:1.3em}
+.source{color:var(--muted);font:13px var(--sans);margin-top:22px;padding-top:10px;border-top:1px dashed var(--line)}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.notice{padding:12px 14px;border-radius:10px;background:var(--chip);border-left:3px solid var(--warn);margin-bottom:14px}
+.notice.err{border-left-color:var(--err)}
+h2.sec{font:600 17px var(--serif);margin:4px 0 10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12.5px;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:0}
+.mono{font-family:var(--mono);font-size:13px;word-break:break-all}
+.muted{color:var(--muted)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.pad{padding:16px}
+.bar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--muted)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
+dt{color:var(--muted);font-size:13px} dd{margin:0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
+#toast.on{opacity:.95}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true">🌐</span>
+  <h1 data-i18n-html="title_html"></h1>
+  <span class="pill" id="kpill"><i class="dot" id="kdot"></i><span id="ktext">…</span></span>
+  <span class="pill" id="zpill" data-i18n-title="zim_in_use">—</span>
+</header>
+<nav>
+  <button data-tab="search" class="on" data-i18n="tab_search"></button>
+  <button data-tab="library" data-i18n="tab_library"></button>
+  <button data-tab="status" data-i18n="tab_status"></button>
+  <span class="spacer"></span>
+  <span class="pill" id="kpill2" style="align-self:center;display:none"><i class="dot" id="kdot2"></i><span id="ktext2"></span></span>
+</nav>
+<main>
+  <!-- BUSCAR -->
+  <section class="tab on" id="tab-search">
+    <div id="searchNotice"></div>
+    <form class="searchbar" id="sform">
+      <input type="text" id="q" data-i18n-ph="search_ph" autocomplete="off" autofocus>
+      <button class="btn primary" type="submit" data-i18n="search_btn"></button>
+    </form>
+    <div class="split">
+      <div class="card results" id="results"><div class="empty" data-i18n="results_empty"></div></div>
+      <div class="card article" id="article"><div class="empty" data-i18n="article_empty"></div></div>
+    </div>
+  </section>
+
+  <!-- BIBLIOTECA -->
+  <section class="tab" id="tab-library">
+    <div class="grid2">
+      <div class="card">
+        <div class="pad" style="padding-bottom:4px"><h2 class="sec" data-i18n="zims_here"></h2>
+          <div class="muted mono" id="zimdir"></div></div>
+        <table><thead><tr><th data-i18n="col_file"></th><th data-i18n="col_size"></th><th></th></tr></thead><tbody id="zims"></tbody></table>
+      </div>
+      <div class="card pad">
+        <h2 class="sec" data-i18n="download_title"></h2>
+        <div class="row">
+          <input type="text" id="dlang" size="6" placeholder="es" data-i18n-title="lang_code_hint">
+          <button class="btn" id="dlist" data-i18n="see_versions"></button>
+        </div>
+        <div id="avail" style="margin-top:10px"></div>
+        <div id="dlbox" style="display:none;margin-top:16px">
+          <div class="row"><b id="dlfile" class="mono"></b><span class="spacer" style="flex:1"></span>
+            <button class="btn small danger" id="dlcancel" data-i18n="cancel"></button></div>
+          <div class="bar"><i id="dlbar"></i></div>
+          <div class="muted" id="dltext"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESTADO -->
+  <section class="tab" id="tab-status">
+    <div class="grid2">
+      <div class="card pad">
+        <h2 class="sec" data-i18n="status_title"></h2>
+        <dl id="stat"></dl>
+        <div class="row" style="margin-top:14px"><button class="btn" id="krestart" data-i18n="restart_kiwix"></button></div>
+      </div>
+      <div class="card pad">
+        <h2 class="sec" data-i18n="settings_title"></h2>
+        <form id="setform">
+          <label class="f" for="slang" data-i18n="set_lang"></label>
+          <input type="text" id="slang" size="8">
+          <label class="f" for="swords" data-i18n="set_words"></label>
+          <input type="number" id="swords" min="50" step="50">
+          <label class="f" for="slimit" data-i18n="set_limit"></label>
+          <input type="number" id="slimit" min="100" step="100">
+          <div class="row" style="margin-top:14px"><button class="btn primary" type="submit" data-i18n="save"></button>
+            <span class="muted" style="font-size:13px" data-i18n="saved_in_env"></span></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- textos (es, en, fr, it) ---------- */
+const I18N = {
+  es: {
+    title_html: 'Wikipedia <span>local</span>', page_title: "Wikipedia local · KASAII",
+    zim_in_use: "ZIM en uso", tab_search: "Buscar", tab_library: "Biblioteca", tab_status: "Estado y ajustes",
+    search_ph: "Busca un artículo… (p. ej. «Marie Curie»)", search_btn: "Buscar",
+    results_empty: "Escribe algo y pulsa Buscar.", article_empty: "El artículo aparecerá aquí.",
+    zims_here: "Ficheros ZIM en este equipo", col_file: "Fichero", col_size: "Tamaño",
+    download_title: "Descargar Wikipedia", lang_code_hint: "Código de idioma (es, en, ca, fr…)", see_versions: "Ver versiones",
+    cancel: "Cancelar", status_title: "Estado", restart_kiwix: "Reiniciar kiwix-serve", settings_title: "Ajustes",
+    set_lang: "Idioma de la Wikipedia (código)", set_words: "Palabras por defecto en cada extracto",
+    set_limit: "Máximo de palabras que puede pedir el modelo", save: "Guardar", saved_in_env: "Se guardan en mcp-wikipedia.env",
+    no_response: "Servidor sin respuesta", kiwix_on: "Kiwix en marcha", kiwix_off: "Kiwix parado", no_zim: "sin ZIM",
+    kiwix_not_running: "kiwix-serve no está en marcha.", go_library: "Ir a Biblioteca",
+    no_results: "Sin resultados para «{q}».", words: "Palabras", n_words: "{n} palabras", cut: " · recortado",
+    open_kiwix: "Abrir en Kiwix ↗", add_chat: "Añadir al chat", copy: "Copiar", copied: "Copiado al portapapeles",
+    added: "Añadido al chat", truncated_note: "… (recortado; sube el número de palabras para ver más)",
+    in_use: "en uso", use: "Usar", del: "Borrar", partial: "(descarga a medias)", resume: "Reanudar",
+    no_zims: "No hay ningún ZIM todavía. Descarga uno →", zim_changed: "ZIM cambiado", confirm_del: "¿Borrar {f}?",
+    deleted: "Borrado", reading_list: "Leyendo el listado…", no_wiki_lang: "No hay Wikipedia en «{l}».",
+    installed: "instalado", download: "Descargar", auto_use: "Al terminar se usará automáticamente. Puedes cerrar esta página: la descarga sigue.",
+    dl_started: "Descarga iniciada", cancelling: "Cancelando…", dl_progress: "{p} % · {a} de {b}",
+    dl_done: "✅ Descarga terminada", dl_cancelled: "Cancelada (se puede reanudar)",
+    stopped: "parado", not_found: "no encontrado", token_yes: "sí (Bearer)", token_no: "no", folder: "Carpeta",
+    version: "Versión", settings_saved: "Ajustes guardados", kiwix_restarted: "kiwix-serve reiniciado"
+  },
+  en: {
+    title_html: '<span>Local</span> Wikipedia', page_title: "Local Wikipedia · KASAII",
+    zim_in_use: "ZIM in use", tab_search: "Search", tab_library: "Library", tab_status: "Status and settings",
+    search_ph: "Search an article… (e.g. “Marie Curie”)", search_btn: "Search",
+    results_empty: "Type something and press Search.", article_empty: "The article will appear here.",
+    zims_here: "ZIM files on this computer", col_file: "File", col_size: "Size",
+    download_title: "Download Wikipedia", lang_code_hint: "Language code (es, en, ca, fr…)", see_versions: "See editions",
+    cancel: "Cancel", status_title: "Status", restart_kiwix: "Restart kiwix-serve", settings_title: "Settings",
+    set_lang: "Wikipedia language (code)", set_words: "Default words per extract",
+    set_limit: "Maximum words the model can ask for", save: "Save", saved_in_env: "Saved in mcp-wikipedia.env",
+    no_response: "Server not responding", kiwix_on: "Kiwix running", kiwix_off: "Kiwix stopped", no_zim: "no ZIM",
+    kiwix_not_running: "kiwix-serve is not running.", go_library: "Go to Library",
+    no_results: "No results for “{q}”.", words: "Words", n_words: "{n} words", cut: " · truncated",
+    open_kiwix: "Open in Kiwix ↗", add_chat: "Add to chat", copy: "Copy", copied: "Copied to clipboard",
+    added: "Added to chat", truncated_note: "… (truncated; raise the number of words to see more)",
+    in_use: "in use", use: "Use", del: "Delete", partial: "(partial download)", resume: "Resume",
+    no_zims: "No ZIM yet. Download one →", zim_changed: "ZIM changed", confirm_del: "Delete {f}?",
+    deleted: "Deleted", reading_list: "Reading the listing…", no_wiki_lang: "There is no Wikipedia in “{l}”.",
+    installed: "installed", download: "Download", auto_use: "It will be used automatically when finished. You can close this page: the download continues.",
+    dl_started: "Download started", cancelling: "Cancelling…", dl_progress: "{p} % · {a} of {b}",
+    dl_done: "✅ Download finished", dl_cancelled: "Cancelled (can be resumed)",
+    stopped: "stopped", not_found: "not found", token_yes: "yes (Bearer)", token_no: "no", folder: "Folder",
+    version: "Version", settings_saved: "Settings saved", kiwix_restarted: "kiwix-serve restarted"
+  },
+  fr: {
+    title_html: 'Wikipédia <span>locale</span>', page_title: "Wikipédia locale · KASAII",
+    zim_in_use: "ZIM utilisé", tab_search: "Rechercher", tab_library: "Bibliothèque", tab_status: "État et réglages",
+    search_ph: "Rechercher un article… (ex. « Marie Curie »)", search_btn: "Rechercher",
+    results_empty: "Saisissez un terme et appuyez sur Rechercher.", article_empty: "L'article apparaîtra ici.",
+    zims_here: "Fichiers ZIM sur cet ordinateur", col_file: "Fichier", col_size: "Taille",
+    download_title: "Télécharger Wikipédia", lang_code_hint: "Code de langue (es, en, ca, fr…)", see_versions: "Voir les versions",
+    cancel: "Annuler", status_title: "État", restart_kiwix: "Redémarrer kiwix-serve", settings_title: "Réglages",
+    set_lang: "Langue de la Wikipédia (code)", set_words: "Mots par défaut dans chaque extrait",
+    set_limit: "Nombre maximal de mots que le modèle peut demander", save: "Enregistrer", saved_in_env: "Enregistrés dans mcp-wikipedia.env",
+    no_response: "Le serveur ne répond pas", kiwix_on: "Kiwix lancé", kiwix_off: "Kiwix arrêté", no_zim: "aucun ZIM",
+    kiwix_not_running: "kiwix-serve n'est pas lancé.", go_library: "Aller à la Bibliothèque",
+    no_results: "Aucun résultat pour « {q} ».", words: "Mots", n_words: "{n} mots", cut: " · tronqué",
+    open_kiwix: "Ouvrir dans Kiwix ↗", add_chat: "Ajouter au chat", copy: "Copier", copied: "Copié dans le presse-papiers",
+    added: "Ajouté au chat", truncated_note: "… (tronqué ; augmentez le nombre de mots pour en voir plus)",
+    in_use: "utilisé", use: "Utiliser", del: "Supprimer", partial: "(téléchargement partiel)", resume: "Reprendre",
+    no_zims: "Aucun ZIM pour l'instant. Téléchargez-en un →", zim_changed: "ZIM changé", confirm_del: "Supprimer {f} ?",
+    deleted: "Supprimé", reading_list: "Lecture de la liste…", no_wiki_lang: "Il n'y a pas de Wikipédia en « {l} ».",
+    installed: "installé", download: "Télécharger", auto_use: "Il sera utilisé automatiquement à la fin. Vous pouvez fermer cette page : le téléchargement continue.",
+    dl_started: "Téléchargement lancé", cancelling: "Annulation…", dl_progress: "{p} % · {a} sur {b}",
+    dl_done: "✅ Téléchargement terminé", dl_cancelled: "Annulé (peut être repris)",
+    stopped: "arrêté", not_found: "introuvable", token_yes: "oui (Bearer)", token_no: "non", folder: "Dossier",
+    version: "Version", settings_saved: "Réglages enregistrés", kiwix_restarted: "kiwix-serve redémarré"
+  },
+  it: {
+    title_html: 'Wikipedia <span>locale</span>', page_title: "Wikipedia locale · KASAII",
+    zim_in_use: "ZIM in uso", tab_search: "Cerca", tab_library: "Biblioteca", tab_status: "Stato e impostazioni",
+    search_ph: "Cerca un articolo… (es. «Marie Curie»)", search_btn: "Cerca",
+    results_empty: "Scrivi qualcosa e premi Cerca.", article_empty: "L'articolo apparirà qui.",
+    zims_here: "File ZIM su questo computer", col_file: "File", col_size: "Dimensione",
+    download_title: "Scarica Wikipedia", lang_code_hint: "Codice di lingua (es, en, ca, fr…)", see_versions: "Vedi versioni",
+    cancel: "Annulla", status_title: "Stato", restart_kiwix: "Riavvia kiwix-serve", settings_title: "Impostazioni",
+    set_lang: "Lingua della Wikipedia (codice)", set_words: "Parole predefinite per estratto",
+    set_limit: "Numero massimo di parole che il modello può chiedere", save: "Salva", saved_in_env: "Salvate in mcp-wikipedia.env",
+    no_response: "Il server non risponde", kiwix_on: "Kiwix in esecuzione", kiwix_off: "Kiwix fermo", no_zim: "nessuno ZIM",
+    kiwix_not_running: "kiwix-serve non è in esecuzione.", go_library: "Vai alla Biblioteca",
+    no_results: "Nessun risultato per «{q}».", words: "Parole", n_words: "{n} parole", cut: " · troncato",
+    open_kiwix: "Apri in Kiwix ↗", add_chat: "Aggiungi alla chat", copy: "Copia", copied: "Copiato negli appunti",
+    added: "Aggiunto alla chat", truncated_note: "… (troncato; aumenta il numero di parole per vedere di più)",
+    in_use: "in uso", use: "Usa", del: "Elimina", partial: "(download parziale)", resume: "Riprendi",
+    no_zims: "Ancora nessuno ZIM. Scaricane uno →", zim_changed: "ZIM cambiato", confirm_del: "Eliminare {f}?",
+    deleted: "Eliminato", reading_list: "Lettura dell'elenco…", no_wiki_lang: "Non c'è una Wikipedia in «{l}».",
+    installed: "installato", download: "Scarica", auto_use: "Al termine verrà usato automaticamente. Puoi chiudere questa pagina: il download continua.",
+    dl_started: "Download avviato", cancelling: "Annullamento…", dl_progress: "{p} % · {a} di {b}",
+    dl_done: "✅ Download completato", dl_cancelled: "Annullato (si può riprendere)",
+    stopped: "fermo", not_found: "non trovato", token_yes: "sì (Bearer)", token_no: "no", folder: "Cartella",
+    version: "Versione", settings_saved: "Impostazioni salvate", kiwix_restarted: "kiwix-serve riavviato"
+  }
+};
+const params = new URLSearchParams(location.search);
+const EMBED = params.get("embed") === "kasaii";
+const IN_FRAME = window.parent !== window;
+let STATUS = null, CURRENT = null, pollTimer = null;
+const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
+let LANG = normLang(params.get("lang")) || (navigator.languages || [navigator.language]).map(normLang).find(Boolean) || "en";
+function t(key, vars){
+  let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars || {})) s = s.split("{" + k + "}").join(v);
+  return s;
+}
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.title = t("page_title");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
+}
+function setLang(l){
+  const n = normLang(l); if (!n || n === LANG) return;
+  LANG = n; applyStatic();
+  $("#avail").innerHTML = "";
+  if (STATUS) refresh();
+  if (CURRENT) openArticle(CURRENT.path, CURRENT.words);
+}
+
+/* ---------- tema e idioma (KASAII) ---------- */
+function setTheme(th){
+  if (th !== "dark" && th !== "light") th = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = th;
+}
+setTheme(params.get("theme"));
+if (EMBED) document.body.classList.add("embed");
+window.addEventListener("message", (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.type === "kasaii:theme") setTheme(d.theme);
+  if (d.type === "kasaii:lang") setLang(d.lang);
+});
+
+/* ---------- utilidades ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function human(n){ if(!n) return "—"; const u=["B","KiB","MiB","GiB","TiB"]; let i=0; while(n>=1024&&i<4){n/=1024;i++}
+  return (i ? n.toLocaleString(LANG, {minimumFractionDigits:1, maximumFractionDigits:1}) : n) + " " + u[i]; }
+const pct1 = (p) => p.toLocaleString(LANG, {minimumFractionDigits:1, maximumFractionDigits:1});
+function toast(msg){ const el=$("#toast"); el.textContent=msg; el.classList.add("on"); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove("on"),2600); }
+async function api(path, body){
+  const opt = {headers:{"X-Wiki-UI":"1", "X-Kasaii-Lang": LANG}};
+  if (body !== undefined){ opt.method="POST"; opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let data = null; try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error((data && (data.detail || data.error)) || ("HTTP " + r.status));
+  return data;
+}
+function md(text){
+  const blocks = String(text||"").split(/\n{2,}/);
+  let html = "", inList = false;
+  for (const b of blocks){
+    const s = b.trim(); if(!s) continue;
+    if (s.startsWith("- ")){ if(!inList){html+="<ul>";inList=true} html+="<li>"+esc(s.slice(2))+"</li>"; continue; }
+    if (inList){ html+="</ul>"; inList=false; }
+    const h = s.match(/^(#{1,6}) (.*)$/s);
+    if (h) html += `<h${h[1].length}>${esc(h[2])}</h${h[1].length}>`;
+    else if (s === "… [truncated]") html += `<p class="muted">${esc(t("truncated_note"))}</p>`;
+    else html += "<p>"+esc(s)+"</p>";
+  }
+  if (inList) html += "</ul>";
+  return html;
+}
+function addToChat(cite, text){
+  if (!IN_FRAME){ navigator.clipboard?.writeText(text).then(()=>toast(t("copied"))); return; }
+  window.parent.postMessage({type:"kasaii:add-to-chat", cite:String(cite).slice(0,300), text:String(text).slice(0,20000)}, "*");
+  toast(t("added"));
+}
+
+/* ---------- pestañas ---------- */
+document.querySelectorAll("nav button[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button[data-tab]").forEach(x => x.classList.toggle("on", x===b));
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.id==="tab-"+b.dataset.tab));
+  if (b.dataset.tab !== "search") refresh();
+});
+
+/* ---------- estado ---------- */
+async function refresh(){
+  try { STATUS = await api("/api/status"); } catch(e){ setPill("err", t("no_response")); return; }
+  const k = STATUS.kiwix;
+  setPill(k.ready ? "ok" : "err", k.ready ? t("kiwix_on") : t("kiwix_off"));
+  $("#zpill").textContent = STATUS.zim || t("no_zim");
+  $("#searchNotice").innerHTML = k.ready ? "" :
+    `<div class="notice err">${esc(k.error || t("kiwix_not_running"))}
+     ${STATUS.zims.length ? "" : ` <a href="#" id="goLib">${esc(t("go_library"))}</a>`}</div>`;
+  const gl = $("#goLib"); if (gl) gl.onclick = (e)=>{e.preventDefault(); document.querySelector('nav button[data-tab=library]').click();};
+  renderLibrary(); renderStatus(); renderDownload();
+  schedule();
+}
+function setPill(kind, text){
+  for (const s of ["", "2"]){ $("#kdot"+s).className = "dot "+kind; $("#ktext"+s).textContent = text; }
+  $("#kpill2").style.display = EMBED ? "" : "none";
+}
+function schedule(){
+  clearTimeout(pollTimer);
+  const busy = STATUS && STATUS.download.status === "downloading";
+  pollTimer = setTimeout(refresh, busy ? 1500 : 10000);
+}
+
+/* ---------- buscar ---------- */
+$("#sform").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim(); if(!q) return;
+  const box = $("#results");
+  box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+  try {
+    const {results} = await api("/api/search?q="+encodeURIComponent(q)+"&limit=15");
+    if (!results.length){ box.innerHTML = `<div class="empty">${esc(t("no_results", {q}))}</div>`; return; }
+    box.innerHTML = results.map((r,i)=>`<div class="result" data-i="${i}"><b>${esc(r.title)}</b><small>${esc(r.snippet)}</small></div>`).join("");
+    box.querySelectorAll(".result").forEach(el => el.onclick = () => {
+      box.querySelectorAll(".result").forEach(x=>x.classList.remove("on")); el.classList.add("on");
+      openArticle(results[+el.dataset.i].path);
+    });
+    box.querySelector(".result").click();
+  } catch(err){ box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+};
+
+async function openArticle(path, words){
+  const box = $("#article");
+  words = words || (STATUS ? STATUS.settings.default_max_words : 1000);
+  box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+  try {
+    const a = await api(`/api/article?path=${encodeURIComponent(path)}&max_words=${words}`);
+    CURRENT = {...a, path, words};
+    const limit = STATUS ? STATUS.settings.max_words_limit : 8000;
+    const opts = [500,1000,2000,4000,8000,16000].filter(n=>n<=limit);
+    if (!opts.includes(+words)) opts.push(+words);
+    opts.sort((x,y)=>x-y);
+    box.innerHTML = `
+      <div class="tools">
+        <label class="muted" style="font-size:13px">${esc(t("words"))}
+          <select id="words">${opts.map(n=>`<option ${n==words?"selected":""}>${n}</option>`).join("")}</select></label>
+        <span class="muted" style="font-size:13px">${esc(t("n_words", {n: a.words}))}${a.truncated ? esc(t("cut")) : ""}</span>
+        <span class="spacer"></span>
+        <a class="btn small" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(t("open_kiwix"))}</a>
+        <button class="btn small primary" id="addchat">${esc(IN_FRAME ? t("add_chat") : t("copy"))}</button>
+      </div>
+      <div class="prose">${md(a.markdown)}</div>
+      <div class="source">${esc(a.source)}</div>`;
+    $("#words").onchange = (e) => openArticle(path, e.target.value);
+    $("#addchat").onclick = () => addToChat(`[Wikipedia] ${a.title}`, a.markdown + "\n\n" + a.source);
+    box.scrollTop = 0;
+  } catch(err){ box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+/* ---------- biblioteca ---------- */
+function renderLibrary(){
+  $("#zimdir").textContent = STATUS.zim_dir;
+  if (!$("#dlang").value) $("#dlang").value = STATUS.settings.lang;
+  const rows = STATUS.zims.map(z => `<tr>
+      <td><span class="mono">${esc(z.file)}</span> ${z.active ? `<span class="badge">${esc(t("in_use"))}</span>` : ""}</td>
+      <td class="muted" style="white-space:nowrap">${human(z.size)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${z.active ? "" : `<button class="btn small" data-use="${esc(z.file)}">${esc(t("use"))}</button>
+                       <button class="btn small danger" data-del="${esc(z.file)}">${esc(t("del"))}</button>`}</td></tr>`);
+  for (const p of STATUS.partial){
+    if (STATUS.download.status==="downloading" && STATUS.download.file===p) continue;
+    rows.push(`<tr><td><span class="mono">${esc(p)}</span> <span class="muted">${esc(t("partial"))}</span></td><td></td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn small" data-resume="${esc(p)}">${esc(t("resume"))}</button>
+      <button class="btn small danger" data-del="${esc(p)}.part">${esc(t("del"))}</button></td></tr>`);
+  }
+  $("#zims").innerHTML = rows.join("") || `<tr><td colspan="3" class="muted">${esc(t("no_zims"))}</td></tr>`;
+  $("#zims").querySelectorAll("[data-use]").forEach(b => b.onclick = async () => {
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try { const r = await api("/api/zim/use", {file:b.dataset.use}); toast(r.ok ? t("zim_changed") : r.error); } catch(e){ toast(e.message); }
+    refresh();
+  });
+  $("#zims").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm(t("confirm_del", {f: b.dataset.del}))) return;
+    try { await api("/api/zim/delete", {file:b.dataset.del}); toast(t("deleted")); } catch(e){ toast(e.message); }
+    refresh();
+  });
+  $("#zims").querySelectorAll("[data-resume]").forEach(b => b.onclick = () => startDownload(b.dataset.resume, false));
+}
+$("#dlist").onclick = async () => {
+  const lang = $("#dlang").value.trim().toLowerCase() || "en";
+  const box = $("#avail");
+  box.innerHTML = `<span class="spin"></span> <span class="muted">${esc(t("reading_list"))}</span>`;
+  try {
+    const {items} = await api("/api/zim/available?lang="+encodeURIComponent(lang));
+    if (!items.length){ box.innerHTML = `<div class="muted">${esc(t("no_wiki_lang", {l: lang}))}</div>`; return; }
+    box.innerHTML = `<table>${items.map(it => `<tr>
+      <td><b>${esc(it.flavour)}</b> <span class="muted">${esc(it.date)}</span><br><small class="muted">${esc(it.description)}</small></td>
+      <td class="muted">${human(it.size)}</td>
+      <td style="text-align:right">${it.installed ? `<span class="muted">${esc(t("installed"))}</span>` :
+        `<button class="btn small primary" data-dl="${esc(it.file)}">${esc(t("download"))}</button>`}</td></tr>`).join("")}</table>
+      <div class="muted" style="font-size:13px;margin-top:8px">${esc(t("auto_use"))}</div>`;
+    box.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => startDownload(b.dataset.dl, true));
+  } catch(e){ box.innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
+};
+async function startDownload(file, activate){
+  try { await api("/api/zim/download", {file, activate}); toast(t("dl_started")); } catch(e){ toast(e.message); }
+  refresh();
+}
+$("#dlcancel").onclick = async () => { await api("/api/zim/cancel", {}); toast(t("cancelling")); setTimeout(refresh, 800); };
+function renderDownload(){
+  const d = STATUS.download, box = $("#dlbox");
+  if (d.status === "idle"){ box.style.display = "none"; return; }
+  box.style.display = "";
+  $("#dlfile").textContent = d.file;
+  const pct = d.total ? (d.done*100/d.total) : 0;
+  $("#dlbar").style.width = pct.toFixed(1)+"%";
+  $("#dlcancel").style.display = d.status === "downloading" ? "" : "none";
+  $("#dltext").textContent = {
+    downloading: t("dl_progress", {p: pct1(pct), a: human(d.done), b: human(d.total)}),
+    done: t("dl_done"), cancelled: t("dl_cancelled"), error: "❌ " + d.error,
+  }[d.status] || d.status;
+}
+
+/* ---------- estado y ajustes ---------- */
+function renderStatus(){
+  const s = STATUS, k = s.kiwix;
+  const row = (a,b) => `<dt>${esc(a)}</dt><dd>${b}</dd>`;
+  $("#stat").innerHTML =
+    row("MCP", `<span class="mono">${esc(s.mcp_url)}</span>`) +
+    row("WebUI", `<span class="mono">${esc(s.web_url)}</span>`) +
+    row("Kiwix", k.ready ? `<span class="mono">${esc(k.url)}</span>` : `<span style="color:var(--err)">${esc(k.error || t("stopped"))}</span>`) +
+    row("kiwix-serve", `<span class="mono">${esc(k.binary || t("not_found"))}</span>`) +
+    row("ZIM", esc(s.zim || "—")) +
+    row("Token", esc(s.token ? t("token_yes") : t("token_no"))) +
+    row(t("folder"), `<span class="mono">${esc(s.folder)}</span>`) +
+    row(t("version"), esc(s.version));
+  const f = document.activeElement && document.activeElement.closest && document.activeElement.closest("#setform");
+  if (!f){
+    $("#slang").value = s.settings.lang;
+    $("#swords").value = s.settings.default_max_words;
+    $("#slimit").value = s.settings.max_words_limit;
+  }
+}
+$("#setform").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api("/api/settings", {lang:$("#slang").value, default_max_words:+$("#swords").value, max_words_limit:+$("#slimit").value});
+    toast(t("settings_saved"));
+  } catch(err){ toast(err.message); }
+  document.activeElement.blur(); refresh();
+};
+$("#krestart").onclick = async (e) => {
+  e.target.disabled = true;
+  try { const r = await api("/api/kiwix/restart", {}); toast(r.ok ? t("kiwix_restarted") : r.error); } catch(err){ toast(err.message); }
+  e.target.disabled = false; refresh();
+};
+
+applyStatic();
+refresh();
+</script>
+</body>
+</html>

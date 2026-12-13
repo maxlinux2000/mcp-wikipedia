@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalador · Wikipedia local</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌐</text></svg>">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232f5d8a' stroke-width='3.2'%3E%3Ccircle cx='32' cy='32' r='27' fill='%23eef3f8'/%3E%3Cellipse cx='32' cy='32' rx='11' ry='27'/%3E%3Cpath d='M32 5v54M7 23h50M5 32h54M7 41h50'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#fff; --ink:#1d1c19; --muted:#6b6860; --line:#e3e0d7;
+  --accent:#2f5d8a; --accent-ink:#fff; --ok:#2e7d4f; --warn:#b26a00; --err:#b3261e; --chip:#eeece5;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#16171a; --panel:#1e2024; --ink:#e7e5df; --muted:#9a978f; --line:#2e3036;
+  --accent:#7fb0e0; --accent-ink:#0f1419; --ok:#6cc391; --warn:#e2a64b; --err:#f08a82; --chip:#2a2c31;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+h1{font:600 26px var(--serif);margin:0 0 4px}
+.sub{color:var(--muted);margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.card h2{font:600 19px var(--serif);margin:0 0 6px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--muted)}
+.steps li .ic{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px}
+.steps li.running{color:var(--ink);font-weight:600}
+.steps li.running .ic{border-color:var(--accent);border-top-color:transparent;animation:spin .9s linear infinite}
+.steps li.done{color:var(--ink)} .steps li.done .ic{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.warn .ic{background:var(--warn);border-color:var(--warn);color:#fff}
+.steps li.error .ic{background:var(--err);border-color:var(--err);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.q{border:2px solid var(--accent)}
+.q p{margin:4px 0 14px;color:var(--muted)}
+.opts{display:grid;gap:8px;margin-bottom:16px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer}
+.opt:hover{border-color:var(--muted)}
+.opt.sel{border-color:var(--accent);background:var(--chip)}
+.opt input{margin-top:4px}
+.opt b{display:block}
+.opt small{color:var(--muted)}
+.opt .size{margin-left:auto;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--chip);border:1px solid var(--line);border-radius:9px;padding:9px 18px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:5px 12px;font-size:13px}
+input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;width:9em;outline:none;font-size:16px}
+input[type=text]:focus{border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.chip{background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.bar{height:14px;border-radius:99px;background:var(--chip);overflow:hidden;margin:12px 0 10px;position:relative}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.bar.busy i{width:35% !important;position:absolute;animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{0%{left:-35%}100%{left:100%}}
+.nums{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.big{font-size:17px;font-weight:600}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:12.5px}
+details summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--chip);border-radius:10px;padding:12px;max-height:260px;overflow:auto;font:12.5px/1.45 var(--mono);white-space:pre-wrap;margin:10px 0 0}
+.final.ok{border:2px solid var(--ok)} .final.err{border:2px solid var(--err)}
+.final ul{margin:8px 0 0;padding-left:1.2em}
+.hidden{display:none}
+.lost{background:var(--chip);border-radius:10px;padding:12px 14px;margin-bottom:16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="h1">🌐</h1>
+  <div class="sub" id="sub"></div>
+
+  <div id="lost" class="lost hidden"></div>
+  <div id="final" class="card final hidden"></div>
+  <div id="question" class="card q hidden"></div>
+
+  <div id="progress" class="card hidden">
+    <div class="row"><b id="plabel"></b><span style="flex:1"></span>
+      <button class="btn small hidden" id="pstop" data-i18n="stop"></button></div>
+    <div class="bar" id="pbar"><i id="pfill"></i></div>
+    <div class="nums"><span class="big" id="pmain"></span><span class="muted" id="prate"></span></div>
+    <div class="nums" style="margin-top:4px"><span id="prest"></span><span class="muted mono" id="pbytes"></span></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="steps"></h2>
+    <ul class="steps" id="steps"></ul>
+    <details style="margin-top:12px"><summary data-i18n="log"></summary><pre id="log"></pre></details>
+  </div>
+</div>
+
+<script>
+"use strict";
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I18N = {
+  es: {title:"Instalador · Wikipedia local", h1:"🌐 Wikipedia local para KASAII", sub:"Instalador", steps:"Pasos", log:"Registro",
+       stop:"Parar descarga", stopping:"Parando…", yes:"Sí, continuar", no:"No", next:"Continuar", sent:"Enviado…",
+       downloaded:"{x} descargados", working:"Trabajando…", elapsed:"lleva {t}", not_hung:"Sigue en marcha: no se ha colgado.",
+       of:"{p} % · {a} de {b}", speed_wait:"calculando velocidad…", eta:" · quedan ~{t}", left:"Faltan {x}", bytes:"bytes",
+       ok:"✅ Instalación terminada", fail:"❌ La instalación no terminó", foreign:"Esta pestaña no pertenece al instalador en curso. Usa la dirección que muestra la terminal.",
+       done_close:"El instalador ha terminado. Puedes cerrar esta pestaña.", lost:"Sin conexión con el instalador (¿se cerró la terminal?)."},
+  en: {title:"Installer · Local Wikipedia", h1:"🌐 Local Wikipedia for KASAII", sub:"Installer", steps:"Steps", log:"Log",
+       stop:"Stop download", stopping:"Stopping…", yes:"Yes, continue", no:"No", next:"Continue", sent:"Sent…",
+       downloaded:"{x} downloaded", working:"Working…", elapsed:"running for {t}", not_hung:"Still working: it has not hung.",
+       of:"{p} % · {a} of {b}", speed_wait:"measuring speed…", eta:" · ~{t} left", left:"{x} left", bytes:"bytes",
+       ok:"✅ Installation finished", fail:"❌ The installation did not finish", foreign:"This tab does not belong to the running installer. Use the address shown in the terminal.",
+       done_close:"The installer has finished. You can close this tab.", lost:"No connection to the installer (was the terminal closed?)."},
+  fr: {title:"Installateur · Wikipédia locale", h1:"🌐 Wikipédia locale pour KASAII", sub:"Installateur", steps:"Étapes", log:"Journal",
+       stop:"Arrêter le téléchargement", stopping:"Arrêt…", yes:"Oui, continuer", no:"Non", next:"Continuer", sent:"Envoyé…",
+       downloaded:"{x} téléchargés", working:"En cours…", elapsed:"depuis {t}", not_hung:"Toujours en cours : il n'est pas bloqué.",
+       of:"{p} % · {a} sur {b}", speed_wait:"calcul de la vitesse…", eta:" · reste ~{t}", left:"Reste {x}", bytes:"octets",
+       ok:"✅ Installation terminée", fail:"❌ L'installation n'a pas abouti", foreign:"Cet onglet n'appartient pas à l'installateur en cours. Utilisez l'adresse affichée dans le terminal.",
+       done_close:"L'installateur a terminé. Vous pouvez fermer cet onglet.", lost:"Pas de connexion avec l'installateur (le terminal a-t-il été fermé ?)."},
+  it: {title:"Installer · Wikipedia locale", h1:"🌐 Wikipedia locale per KASAII", sub:"Installer", steps:"Passaggi", log:"Registro",
+       stop:"Ferma download", stopping:"Arresto…", yes:"Sì, continua", no:"No", next:"Continua", sent:"Inviato…",
+       downloaded:"{x} scaricati", working:"In corso…", elapsed:"da {t}", not_hung:"Ancora in corso: non si è bloccato.",
+       of:"{p} % · {a} di {b}", speed_wait:"calcolo della velocità…", eta:" · mancano ~{t}", left:"Mancano {x}", bytes:"byte",
+       ok:"✅ Installazione completata", fail:"❌ L'installazione non è terminata", foreign:"Questa scheda non appartiene all'installer in corso. Usa l'indirizzo mostrato nel terminale.",
+       done_close:"L'installer ha terminato. Puoi chiudere questa scheda.", lost:"Nessuna connessione con l'installer (il terminale è stato chiuso?)."}
+};
+let LANG = "en", LANG_APPLIED = false;
+function t(k, v){ let s = (I18N[LANG]||{})[k] ?? I18N.en[k] ?? k; for (const [a,b] of Object.entries(v||{})) s = s.split("{"+a+"}").join(b); return s; }
+function setLang(l){
+  if (!I18N[l] || (l === LANG && LANG_APPLIED)) return;
+  LANG = l; LANG_APPLIED = true; document.documentElement.lang = l; document.title = t("title"); $("#h1").textContent = t("h1");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  qShown = 0;  // repinta la pregunta en el nuevo idioma
+}
+const nf = () => new Intl.NumberFormat(LANG);
+function human(n){ n=+n||0; const u=["B","KiB","MiB","GiB","TiB"]; let i=0; while(n>=1024&&i<4){n/=1024;i++}
+  return i ? n.toLocaleString(LANG, {minimumFractionDigits: n<10?2:1, maximumFractionDigits: n<10?2:1})+" "+u[i] : n+" B"; }
+function dur(s){ s=Math.round(s); if(s<60) return s+" s"; if(s<3600) return Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s"; return Math.floor(s/3600)+" h "+String(Math.floor(s%3600/60)).padStart(2,"0")+" min"; }
+
+let qShown = 0, fails = 0, finished = false, lastLog = -1;
+
+async function post(path, body){
+  await fetch(path, {method:"POST", headers:{"Content-Type":"application/json","X-Install-Token":TOKEN}, body:JSON.stringify(body)});
+}
+
+function renderQuestion(q){
+  const box = $("#question");
+  if (!q){ box.classList.add("hidden"); qShown = 0; return; }
+  if (q.id === qShown) return;           // no repintar mientras se contesta
+  qShown = q.id;
+  box.classList.remove("hidden");
+  let html = `<h2>${esc(q.title)}</h2>${q.text ? `<p>${esc(q.text)}</p>` : ""}`;
+  if (q.kind === "confirm"){
+    html += `<div class="row"><button class="btn primary" data-v="1">${esc(t("yes"))}</button><button class="btn" data-v="0">${esc(t("no"))}</button></div>`;
+  } else if (q.kind === "choice"){
+    html += `<div class="opts">` + q.options.map((o,i) => `
+      <label class="opt ${o.value===q.default?"sel":""}">
+        <input type="radio" name="opt" value="${esc(o.value)}" ${o.value===q.default?"checked":""}>
+        <span><b>${esc(o.label)}</b>${o.description?`<small>${esc(o.description)}</small>`:""}</span>
+        <span class="size">${o.size?human(o.size):""}</span>
+      </label>`).join("") + `</div><div class="row"><button class="btn primary" id="qok">${esc(t("next"))}</button></div>`;
+  } else {
+    html += `<div class="row"><input type="text" id="qtext" value="${esc(q.default||"")}" placeholder="${esc(q.placeholder||"")}">
+             <button class="btn primary" id="qok">${esc(t("next"))}</button></div>`;
+    if (q.suggestions.length) html += `<div class="chips">` + q.suggestions.map(s => `<span class="chip" data-s="${esc(s[0])}">${esc(s[1]||s[0])}</span>`).join("") + `</div>`;
+  }
+  box.innerHTML = html;
+  const answer = (value) => { box.innerHTML = `<h2>${esc(q.title)}</h2><p>${esc(t("sent"))}</p>`; post("/answer", {id:q.id, value}); };
+  box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => answer(b.dataset.v === "1"));
+  box.querySelectorAll(".opt").forEach(l => l.onclick = () => { box.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel")); l.classList.add("sel"); });
+  box.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("#qtext").value = c.dataset.s; });
+  const ok = $("#qok");
+  if (ok) ok.onclick = () => {
+    if (q.kind === "choice"){ const r = box.querySelector("input[name=opt]:checked"); if (r) answer(r.value); }
+    else answer($("#qtext").value);
+  };
+  const inp = $("#qtext"); if (inp){ inp.focus(); inp.select(); inp.onkeydown = (e) => { if (e.key === "Enter") ok.click(); }; }
+  box.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+function renderProgress(p){
+  const box = $("#progress");
+  if (!p){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  $("#plabel").textContent = p.label;
+  $("#pstop").classList.toggle("hidden", !p.stoppable);
+  const elapsed = Math.max(0, Date.now()/1000 - (p.started||Date.now()/1000));
+  if (p.busy || !p.total){
+    $("#pbar").classList.add("busy");
+    $("#pmain").textContent = p.done ? t("downloaded", {x: human(p.done)}) : t("working");
+    $("#prate").textContent = t("elapsed", {t: dur(elapsed)});
+    $("#prest").textContent = p.done ? "" : t("not_hung");
+    $("#pbytes").textContent = p.done ? nf().format(p.done)+" "+t("bytes") : "";
+    return;
+  }
+  $("#pbar").classList.remove("busy");
+  const pct = Math.min(100, p.done*100/p.total);
+  $("#pfill").style.width = pct.toFixed(2)+"%";
+  $("#pmain").textContent = t("of", {p: pct.toLocaleString(LANG, {minimumFractionDigits:1, maximumFractionDigits:1}), a: human(p.done), b: human(p.total)});
+  $("#prate").textContent = (p.speed ? human(p.speed)+"/s" : t("speed_wait")) + (p.eta ? t("eta", {t: dur(p.eta)}) : "");
+  $("#prest").textContent = t("left", {x: human(p.total - p.done)});
+  $("#pbytes").textContent = `${nf().format(p.done)} / ${nf().format(p.total)} ${t("bytes")}`;
+}
+
+function renderSteps(steps){
+  const ico = {done:"✓", warn:"!", error:"✕"};
+  $("#steps").innerHTML = steps.map((s,i) => `<li class="${s.status}"><span class="ic">${ico[s.status]||""}</span>${i+1}. ${esc(s.name)}</li>`).join("");
+}
+
+function renderFinal(st){
+  const box = $("#final");
+  box.classList.remove("hidden");
+  box.classList.toggle("ok", st.ok); box.classList.toggle("err", !st.ok);
+  box.innerHTML = st.ok
+    ? `<h2>${esc(t("ok"))}</h2><ul>${st.summary.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`
+    : `<h2>${esc(t("fail"))}</h2><p>${esc(st.error)}</p>`;
+}
+
+async function poll(){
+  try {
+    const r = await fetch("/state", {headers:{"X-Install-Token":TOKEN}, cache:"no-store"});
+    if (r.status === 403){ $("#lost").textContent = t("foreign"); $("#lost").classList.remove("hidden"); return; }
+    const st = await r.json();
+    setLang(st.lang || "en");
+    fails = 0; $("#lost").classList.add("hidden");
+    const info = st.info || {};
+    $("#sub").textContent = [info.system, info.target].filter(Boolean).join(" · ") || t("sub");
+    renderSteps(st.steps);
+    renderQuestion(st.question);
+    renderProgress(st.progress);
+    if (st.log.length !== lastLog){ const pre = $("#log"); pre.textContent = st.log.join("\n"); pre.scrollTop = pre.scrollHeight; lastLog = st.log.length; }
+    if (st.done){ finished = true; renderFinal(st); }
+  } catch(e){
+    fails++;
+    if (fails > 2){
+      const el = $("#lost");
+      el.textContent = finished ? t("done_close") : t("lost");
+      el.classList.remove("hidden");
+      if (finished) return;
+    }
+  }
+  setTimeout(poll, finished ? 1500 : 500);
+}
+$("#pstop").onclick = () => { post("/stop-download", {}); $("#pstop").textContent = t("stopping"); };
+setLang(new URLSearchParams(location.search).get("lang") || "en");
+poll();
+</script>
+</body>
+</html>
