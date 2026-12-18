@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 maxlinux2000 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -100,36 +101,17 @@ pre{background:var(--chip);border-radius:10px;padding:12px;max-height:260px;over
 const TOKEN = new URLSearchParams(location.search).get("t") || "";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const I18N = {
-  es: {title:"Instalador · Wikipedia local", h1:"🌐 Wikipedia local para KASAII", sub:"Instalador", steps:"Pasos", log:"Registro",
-       stop:"Parar descarga", stopping:"Parando…", yes:"Sí, continuar", no:"No", next:"Continuar", sent:"Enviado…",
-       downloaded:"{x} descargados", working:"Trabajando…", elapsed:"lleva {t}", not_hung:"Sigue en marcha: no se ha colgado.",
-       of:"{p} % · {a} de {b}", speed_wait:"calculando velocidad…", eta:" · quedan ~{t}", left:"Faltan {x}", bytes:"bytes",
-       ok:"✅ Instalación terminada", fail:"❌ La instalación no terminó", foreign:"Esta pestaña no pertenece al instalador en curso. Usa la dirección que muestra la terminal.",
-       done_close:"El instalador ha terminado. Puedes cerrar esta pestaña.", lost:"Sin conexión con el instalador (¿se cerró la terminal?)."},
-  en: {title:"Installer · Local Wikipedia", h1:"🌐 Local Wikipedia for KASAII", sub:"Installer", steps:"Steps", log:"Log",
-       stop:"Stop download", stopping:"Stopping…", yes:"Yes, continue", no:"No", next:"Continue", sent:"Sent…",
-       downloaded:"{x} downloaded", working:"Working…", elapsed:"running for {t}", not_hung:"Still working: it has not hung.",
-       of:"{p} % · {a} of {b}", speed_wait:"measuring speed…", eta:" · ~{t} left", left:"{x} left", bytes:"bytes",
-       ok:"✅ Installation finished", fail:"❌ The installation did not finish", foreign:"This tab does not belong to the running installer. Use the address shown in the terminal.",
-       done_close:"The installer has finished. You can close this tab.", lost:"No connection to the installer (was the terminal closed?)."},
-  fr: {title:"Installateur · Wikipédia locale", h1:"🌐 Wikipédia locale pour KASAII", sub:"Installateur", steps:"Étapes", log:"Journal",
-       stop:"Arrêter le téléchargement", stopping:"Arrêt…", yes:"Oui, continuer", no:"Non", next:"Continuer", sent:"Envoyé…",
-       downloaded:"{x} téléchargés", working:"En cours…", elapsed:"depuis {t}", not_hung:"Toujours en cours : il n'est pas bloqué.",
-       of:"{p} % · {a} sur {b}", speed_wait:"calcul de la vitesse…", eta:" · reste ~{t}", left:"Reste {x}", bytes:"octets",
-       ok:"✅ Installation terminée", fail:"❌ L'installation n'a pas abouti", foreign:"Cet onglet n'appartient pas à l'installateur en cours. Utilisez l'adresse affichée dans le terminal.",
-       done_close:"L'installateur a terminé. Vous pouvez fermer cet onglet.", lost:"Pas de connexion avec l'installateur (le terminal a-t-il été fermé ?)."},
-  it: {title:"Installer · Wikipedia locale", h1:"🌐 Wikipedia locale per KASAII", sub:"Installer", steps:"Passaggi", log:"Registro",
-       stop:"Ferma download", stopping:"Arresto…", yes:"Sì, continua", no:"No", next:"Continua", sent:"Inviato…",
-       downloaded:"{x} scaricati", working:"In corso…", elapsed:"da {t}", not_hung:"Ancora in corso: non si è bloccato.",
-       of:"{p} % · {a} di {b}", speed_wait:"calcolo della velocità…", eta:" · mancano ~{t}", left:"Mancano {x}", bytes:"byte",
-       ok:"✅ Installazione completata", fail:"❌ L'installazione non è terminata", foreign:"Questa scheda non appartiene all'installer in corso. Usa l'indirizzo mostrato nel terminale.",
-       done_close:"L'installer ha terminato. Puoi chiudere questa scheda.", lost:"Nessuna connessione con l'installer (il terminale è stato chiuso?)."}
-};
+// Textos en src/i18n/<idioma>.json (claves inst.*), servidos por el instalador en /i18n/<idioma>.json
+const I18N = {};
+async function loadLang(l){
+  if (I18N[l]) return;
+  try { const r = await fetch(`/i18n/${l}.json`); I18N[l] = r.ok ? await r.json() : {}; } catch { I18N[l] = {}; }
+}
 let LANG = "en", LANG_APPLIED = false;
-function t(k, v){ let s = (I18N[LANG]||{})[k] ?? I18N.en[k] ?? k; for (const [a,b] of Object.entries(v||{})) s = s.split("{"+a+"}").join(b); return s; }
-function setLang(l){
-  if (!I18N[l] || (l === LANG && LANG_APPLIED)) return;
+function t(k, v){ let s = (I18N[LANG]||{})[k] ?? (I18N.en||{})[k] ?? (I18N.es||{})[k] ?? k; for (const [a,b] of Object.entries(v||{})) s = s.split("{"+a+"}").join(b); return s; }
+async function setLang(l){
+  if (!["es","en","fr","it"].includes(l) || (l === LANG && LANG_APPLIED)) return;
+  await Promise.all([loadLang(l), loadLang("en")]);
   LANG = l; LANG_APPLIED = true; document.documentElement.lang = l; document.title = t("title"); $("#h1").textContent = t("h1");
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
   qShown = 0;  // repinta la pregunta en el nuevo idioma
@@ -223,7 +205,7 @@ async function poll(){
     const r = await fetch("/state", {headers:{"X-Install-Token":TOKEN}, cache:"no-store"});
     if (r.status === 403){ $("#lost").textContent = t("foreign"); $("#lost").classList.remove("hidden"); return; }
     const st = await r.json();
-    setLang(st.lang || "en");
+    await setLang(st.lang || "en");
     fails = 0; $("#lost").classList.add("hidden");
     const info = st.info || {};
     $("#sub").textContent = [info.system, info.target].filter(Boolean).join(" · ") || t("sub");
@@ -244,7 +226,6 @@ async function poll(){
   setTimeout(poll, finished ? 1500 : 500);
 }
 $("#pstop").onclick = () => { post("/stop-download", {}); $("#pstop").textContent = t("stopping"); };
-setLang(new URLSearchParams(location.search).get("lang") || "en");
 poll();
 </script>
 </body>

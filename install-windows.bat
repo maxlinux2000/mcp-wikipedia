@@ -1,4 +1,6 @@
 @echo off
+rem SPDX-License-Identifier: GPL-3.0-or-later
+rem Copyright (C) 2026 maxlinux2000
 rem install-windows.bat - instala mcp-wikipedia para KASAII en Windows 10/11.
 rem   install-windows.bat                  (pregunta que Wikipedia descargar)
 rem   install-windows.bat --lang es -y     (Wikipedia en espanol, version mini, sin preguntas)
@@ -8,7 +10,9 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PY="
-where py >nul 2>nul && py -3 -c "import sys; sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul && set "PY=py -3"
+rem KASAII_PYTHON: el Python que da KASAII (en su instalador de Windows puede no haber Python en el sistema)
+if defined KASAII_PYTHON if exist "%KASAII_PYTHON%" set PY="%KASAII_PYTHON%"
+if not defined PY (where py >nul 2>nul && py -3 -c "import sys; sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul && set "PY=py -3")
 if not defined PY (where python >nul 2>nul && python -c "import sys; sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul && set "PY=python")
 if not defined PY goto :nopython
 %PY% -X utf8 "%~dp0install.py" %*

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 # start-mcp-wikipedia.sh: arranca el servidor en primer plano (KASAII lo lanza y lo para).
 # kiwix-serve lo arranca el propio servidor como hijo suyo, así muere con él.
 cd "$(dirname "$0")" || exit 1

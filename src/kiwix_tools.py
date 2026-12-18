@@ -1,11 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 kiwix_tools.py — descarga e instala kiwix-serve (paquete oficial kiwix-tools) en <carpeta>/bin.
 
 Lo usan el instalador y la configuración inicial de la WebUI (si kiwix-serve falta).
 Solo biblioteca estándar.
 
-Seguridad: la suma SHA-256 publicada junto al paquete (.sha256) es OBLIGATORIA; si no se puede
-leer o no coincide, no se instala nada. KIWIX_TOOLS_VERSION fija una versión concreta
+Seguridad: la suma publicada junto al paquete es OBLIGATORIA (.sha256 si existe; si no, el .md5 que
+publica download.kiwix.org); si no se puede leer o no coincide, no se instala nada. KIWIX_TOOLS_VERSION fija una versión concreta
 (p. ej. 3.7.0); sin ella se usa la más reciente del listado. KIWIX_TOOLS_MIRROR cambia la réplica.
 """
 from __future__ import annotations
@@ -86,7 +88,7 @@ def package_url() -> str:
 
 
 def install(bindir: Path, progress=None, cancel: threading.Event | None = None, log=print) -> Path:
-    """Descarga, verifica (SHA-256 obligatorio) y deja kiwix-serve en bindir. Lanza LocalizedError si falla."""
+    """Descarga, verifica (suma publicada obligatoria) y deja kiwix-serve en bindir. Lanza LocalizedError si falla."""
     url = package_url()
     log(t("kiwix_downloading", name=url.rsplit("/", 1)[-1]))
     bindir = Path(bindir)
@@ -99,12 +101,19 @@ def install(bindir: Path, progress=None, cancel: threading.Event | None = None, 
             raise
         except Exception as e:
             raise LocalizedError("download_failed", err=e)
-        try:
-            with zim_download._open(url + ".sha256", timeout=20) as r:
-                expected = r.read().decode("utf-8", "replace").split()[0].lower()
-        except Exception:
-            raise LocalizedError("sha_missing", url=url + ".sha256")
-        h = hashlib.sha256()
+        # Suma publicada junto al paquete: .sha256 si existe; si no, .md5 (es la que publica download.kiwix.org)
+        expected = algo = None
+        for ext, name in ((".sha256", "sha256"), (".md5", "md5")):
+            try:
+                with zim_download._open(url + ext, timeout=20) as r:
+                    expected = r.read().decode("utf-8", "replace").split()[0].lower()
+                    algo = name
+                    break
+            except Exception:
+                continue
+        if not expected:
+            raise LocalizedError("sha_missing", url=url + ".sha256 / .md5")
+        h = hashlib.new(algo)
         with open(arch, "rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 h.update(chunk)

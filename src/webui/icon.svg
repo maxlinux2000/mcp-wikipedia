@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 maxlinux2000 -->
   <!-- Icono de mcp-wikipedia: el mismo emoji 🌐 que usa KASAII -->
   <text x="50" y="54" font-size="88" text-anchor="middle" dominant-baseline="middle">🌐</text>
 </svg>

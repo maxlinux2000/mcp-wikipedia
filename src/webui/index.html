@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later · Copyright (C) 2026 maxlinux2000 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -20,6 +21,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
 button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
 header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
 header .logo{font-size:26px;line-height:1}
 header h1{font:600 20px var(--serif);margin:0;letter-spacing:.2px}
@@ -139,6 +141,8 @@ dt{color:var(--muted);font-size:13px} dd{margin:0}
           <button class="btn" id="dlist" data-i18n="see_versions"></button>
         </div>
         <div id="avail" style="margin-top:10px"></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0"><span data-i18n="license_wikipedia"></span>
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">creativecommons.org ↗</a></p>
         <div id="dlbox" style="display:none;margin-top:16px">
           <div class="row"><b id="dlfile" class="mono"></b><span class="spacer" style="flex:1"></span>
             <button class="btn small danger" id="dlcancel" data-i18n="cancel"></button></div>
@@ -177,115 +181,25 @@ dt{color:var(--muted);font-size:13px} dd{margin:0}
 
 <script>
 "use strict";
-/* ---------- textos (es, en, fr, it) ---------- */
-const I18N = {
-  es: {
-    title_html: 'Wikipedia <span>local</span>', page_title: "Wikipedia local · KASAII",
-    zim_in_use: "ZIM en uso", tab_search: "Buscar", tab_library: "Biblioteca", tab_status: "Estado y ajustes",
-    search_ph: "Busca un artículo… (p. ej. «Marie Curie»)", search_btn: "Buscar",
-    results_empty: "Escribe algo y pulsa Buscar.", article_empty: "El artículo aparecerá aquí.",
-    zims_here: "Ficheros ZIM en este equipo", col_file: "Fichero", col_size: "Tamaño",
-    download_title: "Descargar Wikipedia", lang_code_hint: "Código de idioma (es, en, ca, fr…)", see_versions: "Ver versiones",
-    cancel: "Cancelar", status_title: "Estado", restart_kiwix: "Reiniciar kiwix-serve", settings_title: "Ajustes",
-    set_lang: "Idioma de la Wikipedia (código)", set_words: "Palabras por defecto en cada extracto",
-    set_limit: "Máximo de palabras que puede pedir el modelo", save: "Guardar", saved_in_env: "Se guardan en mcp-wikipedia.env",
-    no_response: "Servidor sin respuesta", kiwix_on: "Kiwix en marcha", kiwix_off: "Kiwix parado", no_zim: "sin ZIM",
-    kiwix_not_running: "kiwix-serve no está en marcha.", go_library: "Ir a Biblioteca",
-    no_results: "Sin resultados para «{q}».", words: "Palabras", n_words: "{n} palabras", cut: " · recortado",
-    open_kiwix: "Abrir en Kiwix ↗", add_chat: "Añadir al chat", copy: "Copiar", copied: "Copiado al portapapeles",
-    added: "Añadido al chat", truncated_note: "… (recortado; sube el número de palabras para ver más)",
-    in_use: "en uso", use: "Usar", del: "Borrar", partial: "(descarga a medias)", resume: "Reanudar",
-    no_zims: "No hay ningún ZIM todavía. Descarga uno →", zim_changed: "ZIM cambiado", confirm_del: "¿Borrar {f}?",
-    deleted: "Borrado", reading_list: "Leyendo el listado…", no_wiki_lang: "No hay Wikipedia en «{l}».",
-    installed: "instalado", download: "Descargar", auto_use: "Al terminar se usará automáticamente. Puedes cerrar esta página: la descarga sigue.",
-    dl_started: "Descarga iniciada", cancelling: "Cancelando…", dl_progress: "{p} % · {a} de {b}",
-    dl_done: "✅ Descarga terminada", dl_cancelled: "Cancelada (se puede reanudar)",
-    stopped: "parado", not_found: "no encontrado", token_yes: "sí (Bearer)", token_no: "no", folder: "Carpeta",
-    version: "Versión", setup_pending: "Pendiente de configurar", setup_text_kx: "La Wikipedia ya está descargada: solo falta kiwix-serve, el programa que la sirve.", kx_title: "Falta kiwix-serve", kx_text: "Es el programa que sirve la Wikipedia descargada. Sin él, la Wikipedia no se puede usar aunque esté descargada.", kx_btn: "Descargar kiwix-serve", kx_hint: "También puedes instalarlo con el sistema (Linux: sudo apt install kiwix-tools) y reiniciar el servidor.", kx_done: "✅ kiwix-serve instalado", setup_title: "⚙ Configuración inicial", setup_text: "Elige la versión de Wikipedia que quieres descargar (puedes cambiar el idioma). Al terminar, se usará automáticamente y KASAII mostrará la Wikipedia normal.", setup_done: "✅ La Wikipedia está lista: ya se puede usar en el chat.", open_wiki: "Abrir la Wikipedia", settings_saved: "Ajustes guardados", kiwix_restarted: "kiwix-serve reiniciado"
-  },
-  en: {
-    title_html: '<span>Local</span> Wikipedia', page_title: "Local Wikipedia · KASAII",
-    zim_in_use: "ZIM in use", tab_search: "Search", tab_library: "Library", tab_status: "Status and settings",
-    search_ph: "Search an article… (e.g. “Marie Curie”)", search_btn: "Search",
-    results_empty: "Type something and press Search.", article_empty: "The article will appear here.",
-    zims_here: "ZIM files on this computer", col_file: "File", col_size: "Size",
-    download_title: "Download Wikipedia", lang_code_hint: "Language code (es, en, ca, fr…)", see_versions: "See editions",
-    cancel: "Cancel", status_title: "Status", restart_kiwix: "Restart kiwix-serve", settings_title: "Settings",
-    set_lang: "Wikipedia language (code)", set_words: "Default words per extract",
-    set_limit: "Maximum words the model can ask for", save: "Save", saved_in_env: "Saved in mcp-wikipedia.env",
-    no_response: "Server not responding", kiwix_on: "Kiwix running", kiwix_off: "Kiwix stopped", no_zim: "no ZIM",
-    kiwix_not_running: "kiwix-serve is not running.", go_library: "Go to Library",
-    no_results: "No results for “{q}”.", words: "Words", n_words: "{n} words", cut: " · truncated",
-    open_kiwix: "Open in Kiwix ↗", add_chat: "Add to chat", copy: "Copy", copied: "Copied to clipboard",
-    added: "Added to chat", truncated_note: "… (truncated; raise the number of words to see more)",
-    in_use: "in use", use: "Use", del: "Delete", partial: "(partial download)", resume: "Resume",
-    no_zims: "No ZIM yet. Download one →", zim_changed: "ZIM changed", confirm_del: "Delete {f}?",
-    deleted: "Deleted", reading_list: "Reading the listing…", no_wiki_lang: "There is no Wikipedia in “{l}”.",
-    installed: "installed", download: "Download", auto_use: "It will be used automatically when finished. You can close this page: the download continues.",
-    dl_started: "Download started", cancelling: "Cancelling…", dl_progress: "{p} % · {a} of {b}",
-    dl_done: "✅ Download finished", dl_cancelled: "Cancelled (can be resumed)",
-    stopped: "stopped", not_found: "not found", token_yes: "yes (Bearer)", token_no: "no", folder: "Folder",
-    version: "Version", setup_pending: "Setup pending", setup_text_kx: "Wikipedia is already downloaded: only kiwix-serve, the program that serves it, is missing.", kx_title: "kiwix-serve is missing", kx_text: "It is the program that serves the downloaded Wikipedia. Without it, Wikipedia cannot be used even if it is downloaded.", kx_btn: "Download kiwix-serve", kx_hint: "You can also install it with your system (Linux: sudo apt install kiwix-tools) and restart the server.", kx_done: "✅ kiwix-serve installed", setup_title: "⚙ First-time setup", setup_text: "Choose the Wikipedia edition to download (you can change the language). When it finishes it is used automatically and KASAII shows the normal Wikipedia.", setup_done: "✅ Wikipedia is ready: it can now be used in the chat.", open_wiki: "Open Wikipedia", settings_saved: "Settings saved", kiwix_restarted: "kiwix-serve restarted"
-  },
-  fr: {
-    title_html: 'Wikipédia <span>locale</span>', page_title: "Wikipédia locale · KASAII",
-    zim_in_use: "ZIM utilisé", tab_search: "Rechercher", tab_library: "Bibliothèque", tab_status: "État et réglages",
-    search_ph: "Rechercher un article… (ex. « Marie Curie »)", search_btn: "Rechercher",
-    results_empty: "Saisissez un terme et appuyez sur Rechercher.", article_empty: "L'article apparaîtra ici.",
-    zims_here: "Fichiers ZIM sur cet ordinateur", col_file: "Fichier", col_size: "Taille",
-    download_title: "Télécharger Wikipédia", lang_code_hint: "Code de langue (es, en, ca, fr…)", see_versions: "Voir les versions",
-    cancel: "Annuler", status_title: "État", restart_kiwix: "Redémarrer kiwix-serve", settings_title: "Réglages",
-    set_lang: "Langue de la Wikipédia (code)", set_words: "Mots par défaut dans chaque extrait",
-    set_limit: "Nombre maximal de mots que le modèle peut demander", save: "Enregistrer", saved_in_env: "Enregistrés dans mcp-wikipedia.env",
-    no_response: "Le serveur ne répond pas", kiwix_on: "Kiwix lancé", kiwix_off: "Kiwix arrêté", no_zim: "aucun ZIM",
-    kiwix_not_running: "kiwix-serve n'est pas lancé.", go_library: "Aller à la Bibliothèque",
-    no_results: "Aucun résultat pour « {q} ».", words: "Mots", n_words: "{n} mots", cut: " · tronqué",
-    open_kiwix: "Ouvrir dans Kiwix ↗", add_chat: "Ajouter au chat", copy: "Copier", copied: "Copié dans le presse-papiers",
-    added: "Ajouté au chat", truncated_note: "… (tronqué ; augmentez le nombre de mots pour en voir plus)",
-    in_use: "utilisé", use: "Utiliser", del: "Supprimer", partial: "(téléchargement partiel)", resume: "Reprendre",
-    no_zims: "Aucun ZIM pour l'instant. Téléchargez-en un →", zim_changed: "ZIM changé", confirm_del: "Supprimer {f} ?",
-    deleted: "Supprimé", reading_list: "Lecture de la liste…", no_wiki_lang: "Il n'y a pas de Wikipédia en « {l} ».",
-    installed: "installé", download: "Télécharger", auto_use: "Il sera utilisé automatiquement à la fin. Vous pouvez fermer cette page : le téléchargement continue.",
-    dl_started: "Téléchargement lancé", cancelling: "Annulation…", dl_progress: "{p} % · {a} sur {b}",
-    dl_done: "✅ Téléchargement terminé", dl_cancelled: "Annulé (peut être repris)",
-    stopped: "arrêté", not_found: "introuvable", token_yes: "oui (Bearer)", token_no: "non", folder: "Dossier",
-    version: "Version", setup_pending: "Configuration à faire", setup_text_kx: "La Wikipédia est déjà téléchargée : il ne manque que kiwix-serve, le programme qui la sert.", kx_title: "kiwix-serve manque", kx_text: "C'est le programme qui sert la Wikipédia téléchargée. Sans lui, la Wikipédia ne peut pas être utilisée, même téléchargée.", kx_btn: "Télécharger kiwix-serve", kx_hint: "Vous pouvez aussi l'installer avec votre système (Linux : sudo apt install kiwix-tools) puis redémarrer le serveur.", kx_done: "✅ kiwix-serve installé", setup_title: "⚙ Configuration initiale", setup_text: "Choisissez la version de Wikipédia à télécharger (vous pouvez changer la langue). À la fin, elle est utilisée automatiquement et KASAII affiche la Wikipédia normale.", setup_done: "✅ La Wikipédia est prête : elle peut maintenant être utilisée dans le chat.", open_wiki: "Ouvrir la Wikipédia", settings_saved: "Réglages enregistrés", kiwix_restarted: "kiwix-serve redémarré"
-  },
-  it: {
-    title_html: 'Wikipedia <span>locale</span>', page_title: "Wikipedia locale · KASAII",
-    zim_in_use: "ZIM in uso", tab_search: "Cerca", tab_library: "Biblioteca", tab_status: "Stato e impostazioni",
-    search_ph: "Cerca un articolo… (es. «Marie Curie»)", search_btn: "Cerca",
-    results_empty: "Scrivi qualcosa e premi Cerca.", article_empty: "L'articolo apparirà qui.",
-    zims_here: "File ZIM su questo computer", col_file: "File", col_size: "Dimensione",
-    download_title: "Scarica Wikipedia", lang_code_hint: "Codice di lingua (es, en, ca, fr…)", see_versions: "Vedi versioni",
-    cancel: "Annulla", status_title: "Stato", restart_kiwix: "Riavvia kiwix-serve", settings_title: "Impostazioni",
-    set_lang: "Lingua della Wikipedia (codice)", set_words: "Parole predefinite per estratto",
-    set_limit: "Numero massimo di parole che il modello può chiedere", save: "Salva", saved_in_env: "Salvate in mcp-wikipedia.env",
-    no_response: "Il server non risponde", kiwix_on: "Kiwix in esecuzione", kiwix_off: "Kiwix fermo", no_zim: "nessuno ZIM",
-    kiwix_not_running: "kiwix-serve non è in esecuzione.", go_library: "Vai alla Biblioteca",
-    no_results: "Nessun risultato per «{q}».", words: "Parole", n_words: "{n} parole", cut: " · troncato",
-    open_kiwix: "Apri in Kiwix ↗", add_chat: "Aggiungi alla chat", copy: "Copia", copied: "Copiato negli appunti",
-    added: "Aggiunto alla chat", truncated_note: "… (troncato; aumenta il numero di parole per vedere di più)",
-    in_use: "in uso", use: "Usa", del: "Elimina", partial: "(download parziale)", resume: "Riprendi",
-    no_zims: "Ancora nessuno ZIM. Scaricane uno →", zim_changed: "ZIM cambiato", confirm_del: "Eliminare {f}?",
-    deleted: "Eliminato", reading_list: "Lettura dell'elenco…", no_wiki_lang: "Non c'è una Wikipedia in «{l}».",
-    installed: "installato", download: "Scarica", auto_use: "Al termine verrà usato automaticamente. Puoi chiudere questa pagina: il download continua.",
-    dl_started: "Download avviato", cancelling: "Annullamento…", dl_progress: "{p} % · {a} di {b}",
-    dl_done: "✅ Download completato", dl_cancelled: "Annullato (si può riprendere)",
-    stopped: "fermo", not_found: "non trovato", token_yes: "sì (Bearer)", token_no: "no", folder: "Cartella",
-    version: "Versione", setup_pending: "Da configurare", setup_text_kx: "La Wikipedia è già scaricata: manca solo kiwix-serve, il programma che la serve.", kx_title: "Manca kiwix-serve", kx_text: "È il programma che serve la Wikipedia scaricata. Senza di esso, la Wikipedia non si può usare anche se è scaricata.", kx_btn: "Scarica kiwix-serve", kx_hint: "Puoi anche installarlo con il sistema (Linux: sudo apt install kiwix-tools) e riavviare il server.", kx_done: "✅ kiwix-serve installato", setup_title: "⚙ Configurazione iniziale", setup_text: "Scegli la versione di Wikipedia da scaricare (puoi cambiare la lingua). Al termine verrà usata automaticamente e KASAII mostrerà la Wikipedia normale.", setup_done: "✅ La Wikipedia è pronta: ora si può usare nella chat.", open_wiki: "Apri la Wikipedia", settings_saved: "Impostazioni salvate", kiwix_restarted: "kiwix-serve riavviato"
-  }
-};
+/* ---------- textos (es, en, fr, it): src/i18n/<idioma>.json, servidos en /i18n/<idioma>.json ---------- */
+const SUPPORTED = ["es", "en", "fr", "it"];
+const I18N = {};
+async function loadLang(l){
+  if (I18N[l]) return;
+  try { const r = await fetch(`/i18n/${l}.json`, {cache: "no-cache"}); I18N[l] = r.ok ? await r.json() : {}; }
+  catch { I18N[l] = {}; }
+}
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("embed") === "kasaii";
 const IN_FRAME = window.parent !== window;
 const SETUP = location.pathname.replace(/\/+$/, "") === "/setup";  // configuración inicial (setup_url)
 let setupListed = false;
 let STATUS = null, CURRENT = null, pollTimer = null;
-const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return I18N[c] ? c : null; };
+const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return SUPPORTED.includes(c) ? c : null; };
 let LANG = normLang(params.get("lang")) || (navigator.languages || [navigator.language]).map(normLang).find(Boolean) || "en";
 function t(key, vars){
-  let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+  // si falta una traducción: inglés y luego español (nunca la clave interna, salvo que falten todas)
+  let s = (I18N[LANG] || {})[key] ?? (I18N.en || {})[key] ?? (I18N.es || {})[key] ?? key;
   for (const [k, v] of Object.entries(vars || {})) s = s.split("{" + k + "}").join(v);
   return s;
 }
@@ -297,8 +211,9 @@ function applyStatic(){
   document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
   document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
 }
-function setLang(l){
+async function setLang(l){
   const n = normLang(l); if (!n || n === LANG) return;
+  await loadLang(n);
   LANG = n; applyStatic();
   $("#avail").innerHTML = ""; setupListed = false;
   if (STATUS) refresh();
@@ -401,7 +316,8 @@ function renderKiwix(){
   } else {
     body = `<div class="row" style="margin-top:8px"><button class="btn primary" id="kxbtn">${esc(t("kx_btn"))}</button></div>
             ${ki.status === "error" ? `<p style="color:var(--err)">❌ ${esc(ki.error)}</p>` : ""}
-            <p class="muted" style="font-size:13px;margin:8px 0 0">${esc(t("kx_hint"))}</p>`;
+            <p class="muted" style="font-size:13px;margin:8px 0 0">${esc(t("kx_hint"))}</p>
+            <p class="muted" style="font-size:12.5px;margin:4px 0 0">${esc(t("license_kiwix"))}</p>`;
   }
   box.innerHTML = `<b>${esc(t("kx_title"))}</b><div class="muted">${esc(t("kx_text"))}</div>${body}`;
   const b = $("#kxbtn");
@@ -575,9 +491,12 @@ $("#krestart").onclick = async (e) => {
   e.target.disabled = false; refresh();
 };
 
-applyStatic();
-if (SETUP) document.querySelector('nav button[data-tab=library]').click();
-else refresh();
+(async () => {
+  await Promise.all([loadLang(LANG), loadLang("en")]);
+  applyStatic();
+  if (SETUP) document.querySelector('nav button[data-tab=library]').click();
+  else refresh();
+})();
 </script>
 </body>
 </html>

@@ -1,132 +1,152 @@
-🇬🇧 **English** · 🇪🇸 [Español](README.es.md) · 🇫🇷 [Français](README.fr.md) · 🇮🇹 [Italiano](README.it.md)
+🇪🇸 [Español](README.md) · 🇬🇧 [English](README.en.md) · 🇫🇷 [Français](README.fr.md) · 🇮🇹 [Italiano](README.it.md)
 
-# 🌐 mcp-wikipedia for KASAII
+# 🌐 mcp-wikipedia para KASAII
 
-Offline Wikipedia for your local AI. Serves downloaded Wikipedia ZIM files through Kiwix so the model can look up articles and get them as clean Markdown with their source, instead of guessing. Includes a web interface to search, read and download Wikipedia in any language. Runs on Linux, macOS and Windows, no internet needed.
+Wikipedia sin conexión para tu IA local. Sirve los ficheros ZIM de Wikipedia descargados mediante Kiwix para que el modelo consulte artículos y los reciba en Markdown limpio con su fuente, en lugar de inventar. Incluye una interfaz web para buscar, leer y descargar Wikipedia en cualquier idioma. Funciona en Linux, macOS y Windows, sin internet.
 
-## Features
+## Qué hace
 
-- **Two MCP tools** for the model: `get_article` (reads an article) and `list_articles` (lists candidates). Designed for small local models: examples in the descriptions, disambiguation pages resolved, tolerant of imperfect arguments.
-- **Web interface** inside KASAII: search and read articles, add them to the chat, and download or switch Wikipedia editions with a progress bar.
-- **Installer with a browser tab**: questions, steps and a download progress bar (bytes done and left, speed, time left).
-- **Four languages**: English, Spanish, French and Italian, following KASAII's language.
-- **Follows the KASAII contract**: no background services; KASAII starts and stops it, and kiwix-serve runs as its child process.
+- **Dos herramientas MCP** para el modelo: `get_article` (lee un artículo) y `list_articles` (lista candidatos). Pensadas para modelos locales pequeños: ejemplos en las descripciones, resuelven las páginas de desambiguación y toleran argumentos imperfectos.
+- **Interfaz web** dentro de KASAII: buscar y leer artículos, añadirlos al chat, y descargar o cambiar de Wikipedia con barra de progreso.
+- **Instalador con pestaña del navegador**: preguntas, pasos y una barra de progreso de la descarga (bytes descargados y que faltan, velocidad, tiempo restante).
+- **Cuatro idiomas**: español, inglés, francés e italiano, según el idioma de KASAII.
+- **Cumple el contrato de KASAII**: sin servicios en segundo plano; KASAII lo arranca y lo para, y kiwix-serve funciona como proceso hijo suyo.
 
-## Requirements
+## Capturas
 
-| Dependency | How you get it |
+![Un artículo en la interfaz web](assets/screenshot-1.png)
+*Un artículo en la interfaz web*
+
+![La configuración inicial: elegir y descargar la Wikipedia](assets/screenshot-2.png)
+*La configuración inicial: elegir y descargar la Wikipedia*
+
+![Un artículo dentro de KASAII, con «Añadir al chat»](assets/screenshot-3.png)
+*Un artículo dentro de KASAII, con «Añadir al chat»*
+
+## Instalación desde la tienda de KASAII
+
+KASAII lo instala con un botón gracias a la ficha `kasaii.json` de este repositorio (`install.sh --home {target} --no-service -y`, o `install.ps1 -Target {target} -NoService`). Esa instalación es ligera: solo código y dependencias, en pocos minutos. La Wikipedia se elige y se descarga después, en la **configuración inicial**: mientras no hay ningún ZIM (o falta kiwix-serve, que entonces se puede descargar ahí mismo), el servidor anuncia `setup_url` en `mcp.json`, KASAII muestra una pestaña ⚙ en su panel 📚 y, en cuanto se descarga una Wikipedia, el servidor quita `setup_url` y aparece la interfaz web normal.
+
+La instalación desde la tienda no pide nada ni necesita contraseña de administrador: usa el Python que le da KASAII (`KASAII_PYTHON`) y deja kiwix-serve en su propia carpeta.
+
+## Instalación a mano (Linux, macOS y Windows)
+
+| Sistema | Orden |
 | --- | --- |
-| Python 3.9 or later | Linux: your distribution (`python3`, `python3-venv`). macOS: `xcode-select --install`, Homebrew or python.org. Windows: `winget install -e --id Python.Python.3.12` or python.org. The installer explains it if it is missing. |
-| kiwix-serve (kiwix-tools) | **Downloaded automatically** by the installer into `bin/`. On Linux you can also use `sudo apt install kiwix-tools`. |
-| Disk space | From a few hundred MB to tens of GB, depending on the language and edition (the real size is shown before downloading). |
+| Linux | `./install.sh` o `./install-linux.sh` |
+| macOS | `./install.sh` o `./install-macos.sh` |
+| Windows | `install-windows.bat` (doble clic o desde `cmd`) · `powershell -ExecutionPolicy Bypass -File install.ps1` |
 
-## Installation
+El instalador **abre una pestaña en tu navegador por defecto** (en `http://127.0.0.1:10090` o el siguiente puerto libre) y hace allí las preguntas: instalar, idioma y versión de Wikipedia. Después todo va solo. La pestaña muestra los pasos, el registro y una barra de progreso con el porcentaje, lo descargado y lo que falta (también en bytes exactos), la velocidad y el tiempo restante. Las tareas sin tamaño conocido muestran una barra animada y el tiempo transcurrido, para que se vea que no se ha colgado. **Parar descarga** deja la descarga a medias para reanudarla luego.
 
-| System | Command |
-| --- | --- |
-| Linux | `./install.sh` or `./install-linux.sh` |
-| macOS | `./install.sh` or `./install-macos.sh` |
-| Windows | `install-windows.bat` (double-click or from `cmd`) |
-
-The installer **opens a tab in your default browser** (at `http://127.0.0.1:10090` or the next free port) and asks its questions there: install, Wikipedia language and edition. After that everything runs by itself. The tab shows the steps, the log and a progress bar with the percentage, what has been downloaded and what is left (also in exact bytes), the speed and the time left. Tasks with no known size show an animated bar and the elapsed time, so you can see it has not hung. **Stop download** leaves a partial download that can be resumed later.
-
-Without a desktop (for example over SSH), with `-y` or with `--no-browser`, everything happens in the terminal.
+Sin escritorio (por ejemplo, por SSH), con `-y` o con `--no-browser`, todo va por la terminal.
 
 ```sh
-./install.sh --lang es -y        # Spanish Wikipedia, mini edition, no questions
-./install.sh --zim nopic         # edition: mini | nopic | maxi | none
-./install.sh --no-download       # no ZIM now (download it later from the web interface)
-./install.sh --ui-lang fr        # messages in French (es, en, fr, it)
-./install.sh --no-browser        # terminal only
-./install.sh --status            # what is installed, and whether any old service is left
-./install.sh --service           # ONLY if you use it without KASAII
-./install.sh --help              # all options
+./install.sh --lang es -y        # Wikipedia en español, versión mini, sin preguntas
+./install.sh --zim nopic         # versión: mini | nopic | maxi | none
+./install.sh --no-download       # sin ZIM por ahora (se descarga luego desde la interfaz web)
+./install.sh --ui-lang fr        # mensajes en francés (es, en, fr, it)
+./install.sh --no-browser        # solo terminal
+./install.sh --status            # qué hay instalado y si queda algún servicio antiguo
+./install.sh --service           # SOLO si lo usas sin KASAII
+./install.sh --help              # todas las opciones
 ```
 
-On Windows, use the same options with `install-windows.bat`.
+En Windows, las mismas opciones con `install-windows.bat`.
 
-The installer copies the server to `~/IA/MCP/wikipedia/` (or `$IA_DIR/MCP/wikipedia/`), creates its Python environment, gets kiwix-serve, downloads the chosen Wikipedia and removes the services created by older versions. It does not start anything: **open KASAII or press ▶ in 🧠 → MCP servers**.
+El instalador copia el servidor a `~/IA/MCP/wikipedia/` (o `$IA_DIR/MCP/wikipedia/`), crea su entorno de Python, consigue kiwix-serve, descarga la Wikipedia elegida y quita los servicios que crearon versiones anteriores. No arranca nada: **abre KASAII o pulsa ▶ en 🧠 → Servidores MCP**.
 
-### From the KASAII store
+## Configuración inicial
 
-KASAII installs it with one button using the `kasaii.json` card in this repository (`install.sh --home {target} --no-service -y`, or `install-windows.bat` with the same options). That install is light: code and dependencies only, in a few minutes. Wikipedia is chosen and downloaded afterwards, in the **first-time setup**: while there is no ZIM (or kiwix-serve is missing, which it can then download), the server announces `setup_url` in `mcp.json`, KASAII shows a ⚙ tab in its 📚 panel, and as soon as a Wikipedia is downloaded the server removes `setup_url` and the normal web interface appears.
+La primera vez, en la pestaña ⚙ del panel 📚 de KASAII (o en la pestaña Biblioteca de la interfaz web), eliges el idioma y la versión de la Wikipedia y se descarga con barra de progreso. La descarga se puede parar y reanudar. Si faltara kiwix-serve, la misma página lo explica y ofrece descargarlo. En cuanto todo está listo, la pestaña ⚙ desaparece y queda la interfaz web normal.
 
-### Wikipedia editions
-
-| Edition | Content |
+| Versión | Contenido |
 | --- | --- |
-| `mini` | only the introduction of each article (the smallest) |
-| `nopic` | full articles, without images (recommended) |
-| `maxi` | full articles with images (the largest) |
+| `mini` | solo la introducción de cada artículo (la más pequeña) |
+| `nopic` | artículos completos, sin imágenes (recomendada) |
+| `maxi` | artículos completos con imágenes (la más grande) |
 
-The English Wikipedia takes tens of GB; other languages much less. With `mini` the model only sees the introductions, so for detailed questions choose `nopic`.
+La Wikipedia en inglés ocupa decenas de GB; otros idiomas, bastante menos. Con `mini` el modelo solo ve las introducciones, así que para preguntas de detalle conviene `nopic`.
 
-## Web interface
+El texto de Wikipedia se publica con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); las imágenes de la versión `maxi`, con la licencia de cada una. La página de configuración lo recuerda.
 
-The server announces its address in `mcp.json` → `web_url` every time it starts, and KASAII shows it in its 📚 panel. Outside KASAII, open that address in a browser (it is also printed in the log).
+## Herramientas
 
-- **Search**: results with snippets, the article in Markdown, adjustable word count, **Open in Kiwix** and **Add to chat** (outside KASAII it copies to the clipboard).
-- **Library**: installed ZIM files (use, delete, resume partial downloads) and download of other editions or languages. The download continues even if you close the page.
-- **Status and settings**: addresses, kiwix-serve, token, Wikipedia language and word limits.
-
-## MCP tools
-
-| Tool | In KASAII | What it does |
+| Herramienta | En KASAII | Qué hace |
 | --- | --- | --- |
-| `get_article(query, path?, max_words?)` | `wikipedia__get_article` | Returns the article as Markdown, with its title, `path` and source. An exact title opens directly (also without accents, thanks to Wikipedia redirects); otherwise it searches and skips disambiguation pages. If only a disambiguation page is found, it returns the possible articles with their `path`. If the text is cut, it says how to ask for more. |
-| `list_articles(query, limit?)` | `wikipedia__list_articles` | Lists titles, `path` and a short snippet, marking disambiguation pages, without reading the articles. |
+| `get_article(query, path?, max_words?)` | `wikipedia__get_article` | Devuelve el artículo en Markdown, con su título, su `path` y la fuente. Un título exacto se abre directamente (también sin tildes, gracias a las redirecciones de Wikipedia); si no, busca y evita las páginas de desambiguación. Si solo encuentra una desambiguación, devuelve los artículos posibles con su `path`. Si el texto se corta, dice cómo pedir más. |
+| `list_articles(query, limit?)` | `wikipedia__list_articles` | Lista títulos, `path` y un extracto corto, marcando las desambiguaciones, sin leer los artículos. |
 
-The names do not repeat "wikipedia" because KASAII already adds the `wikipedia__` prefix: a repeated prefix made small local models loop. The old names (`search_wikipedia`, `wikipedia_list_results`) are still accepted.
+Los nombres no repiten «wikipedia» porque KASAII ya antepone el prefijo `wikipedia__`: un prefijo repetido hacía entrar en bucle a los modelos locales pequeños. Los nombres antiguos (`search_wikipedia`, `wikipedia_list_results`) se siguen aceptando.
 
-## Configuration
+## Requisitos
 
-Everything is in `mcp-wikipedia.env`, inside the server folder (one `KEY=value` line per setting). Environment variables with the same name take precedence.
-
-| Key | Default | Use |
-| --- | --- | --- |
-| `WIKI_LANG` | KASAII's language | Wikipedia language; the newest ZIM in that language is used |
-| `WIKI_ZIM` | (empty) | Pins a specific ZIM (name in `zim/` or a path) |
-| `WIKI_ZIM_DIR` | `zim/` | Folder of the ZIM files (for example an external disk) |
-| `KIWIX_SERVE` | (empty) | Path to kiwix-serve if it is not in `bin/` |
-| `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Size of the extracts |
-| `MCP_WIKIPEDIA_TOKEN` | (empty) | Optional Bearer token; `mcp.json` announces it with `token_env` |
-| `MCP_PORT` / `KIWIX_PORT` | (empty) | Fixed ports; empty means automatic (above 10000) |
-| `KIWIX_TOOLS_VERSION` | (empty) | Pins the kiwix-tools version the installer downloads (empty = newest). Its published SHA-256 checksum is always required. |
-| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, local only, dumps.wikimedia.org | Advanced |
-
-## Languages
-
-Everything the user sees is available in English, Spanish, French and Italian.
-
-| Part | Where the language comes from |
+| Dependencia | Cómo conseguirla |
 | --- | --- |
-| Installer (terminal, browser tab, `--help`) | `--ui-lang`; otherwise `KASAII_LANG`; otherwise the system language (if it is one of the four); otherwise English |
-| Server log | `KASAII_LANG` at start-up (or the system language) |
-| Tool errors and notices, and the "Source" line | `X-Kasaii-Lang` or `Accept-Language` headers of each call |
-| Web interface | `?lang=`; `postMessage({type: 'kasaii:lang'})` changes it live |
-| `mcp.json` | `display_name` and `description` as an `{es, en, fr, it}` table |
+| Sistemas | Linux, macOS y Windows, en x64 y ARM64 (Apple Silicon, Raspberry Pi). |
+| Python 3.9 o posterior | Desde la tienda, el que da KASAII (`KASAII_PYTHON`). A mano: Linux: tu distribución (`python3`, `python3-venv`). macOS: `xcode-select --install`, Homebrew o python.org. Windows: `winget install -e --id Python.Python.3.12` o python.org. El instalador lo explica si falta. |
+| kiwix-serve (kiwix-tools) | **Lo descarga el instalador** en `bin/`. En Linux también vale `sudo apt install kiwix-tools`. |
+| Espacio en disco | De unos cientos de MB a decenas de GB, según el idioma y la versión (se muestra el tamaño real antes de descargar). |
 
-The tool descriptions read by the model stay in English, but they say which language the ZIM is in.
+## Interfaz web
 
-## How it runs
+El servidor anuncia su dirección en `mcp.json` → `web_url` cada vez que arranca, y KASAII la muestra en su panel 📚. Fuera de KASAII, abre esa dirección en el navegador (también sale en el registro).
 
-1. Checks that no other instance is running (file lock); a second one exits with a clear error.
-2. Stops any kiwix-serve left over from a previous start.
-3. Starts kiwix-serve **as its child process** and waits until it answers.
-4. Opens its port: the previous one if free, otherwise the next free one between 10000 and 11999 (ports blocked by browsers, such as 10080, are skipped).
-5. **Then** writes `mcp.json` atomically with the real `url` and `web_url`, keeping `enabled` and any keys it does not know.
-6. Serves MCP on `/mcp` and the web interface on `/`, on the same port.
-7. On SIGTERM (or Ctrl+C) it stops kiwix-serve and exits. On Windows, `taskkill /T /F` ends the whole tree.
+- **Buscar**: resultados con extracto, el artículo en Markdown, número de palabras ajustable, **Abrir en Kiwix** y **Añadir al chat** (fuera de KASAII, copia al portapapeles).
+- **Biblioteca**: ficheros ZIM instalados (usar, borrar, reanudar descargas a medias) y descarga de otras versiones o idiomas. La descarga sigue aunque cierres la página.
+- **Estado y ajustes**: direcciones, kiwix-serve, token, idioma de la Wikipedia y límites de palabras.
 
-Without kiwix-serve or without a ZIM it still starts, in **limited mode**: the web interface works (so you can download a ZIM) and the tools explain what is missing.
+## Configuración
 
-Example `mcp.json` after start-up:
+Todo está en `mcp-wikipedia.env`, dentro de la carpeta del servidor (una línea `CLAVE=valor` por ajuste). Las variables de entorno con el mismo nombre tienen prioridad.
+
+| Clave | Por defecto | Uso |
+| --- | --- | --- |
+| `WIKI_LANG` | el idioma de KASAII | Idioma de la Wikipedia; se usa el ZIM más reciente de ese idioma |
+| `WIKI_ZIM` | (vacío) | Fija un ZIM concreto (nombre en `zim/` o ruta) |
+| `WIKI_ZIM_DIR` | `zim/` | Carpeta de los ZIM (por ejemplo, un disco externo) |
+| `KIWIX_SERVE` | (vacío) | Ruta de kiwix-serve si no está en `bin/` |
+| `DEFAULT_MAX_WORDS` / `MAX_WORDS_LIMIT` | 1000 / 8000 | Tamaño de los extractos |
+| `MCP_WIKIPEDIA_TOKEN` | (vacío) | Token Bearer opcional; `mcp.json` lo anuncia con `token_env` |
+| `MCP_PORT` / `KIWIX_PORT` | (vacío) | Puertos fijos; vacío = automático (por encima de 10000) |
+| `KIWIX_TOOLS_VERSION` | (vacío) | Fija la versión de kiwix-tools que se descarga (vacío = la más reciente). Siempre se exige su suma de comprobación publicada (`.sha256` o, si no hay, el `.md5` que publica Kiwix). |
+| `MCP_TIMEOUT`, `MCP_CORS_ORIGINS`, `WIKI_ZIM_MIRROR` | 30, solo este equipo, dumps.wikimedia.org | Avanzado |
+
+## Idiomas
+
+Todo lo que ve el usuario está en español, inglés, francés e italiano.
+
+| Parte | De dónde sale el idioma |
+| --- | --- |
+| Instalador (terminal, pestaña del navegador, `--help`) | `--ui-lang`; si no, `KASAII_LANG`; si no, el idioma del sistema (si es uno de los cuatro); si no, inglés |
+| Registro del servidor | `KASAII_LANG` al arrancar (o el idioma del sistema) |
+| Errores y avisos de las herramientas, y la línea «Fuente» | cabeceras `X-Kasaii-Lang` o `Accept-Language` de cada llamada |
+| Interfaz web | `?lang=`; `postMessage({type: 'kasaii:lang'})` lo cambia en vivo |
+| `mcp.json` | `display_name` y `description` como tabla `{es, en, fr, it}` |
+
+Las descripciones de las herramientas que lee el modelo siguen en inglés, pero indican en qué idioma está el ZIM.
+
+Los textos están en `src/i18n/{es,en,fr,it}.json` (el español es el texto de partida) y `scripts/check_i18n.py` comprueba que los cuatro tienen las mismas claves y huecos; lo ejecuta el CI en Linux, macOS y Windows.
+
+## Cómo arranca
+
+1. Comprueba que no hay otra instancia (bloqueo de fichero); una segunda sale con un error claro.
+2. Termina un kiwix-serve que haya quedado de un arranque anterior.
+3. Arranca kiwix-serve **como proceso hijo** y espera a que responda.
+4. Abre su puerto: el de la vez anterior si está libre; si no, el siguiente libre entre 10000 y 11999 (se saltan los puertos que bloquean los navegadores, como el 10080).
+5. **Después** escribe `mcp.json` de forma atómica con la `url` y la `web_url` reales, conservando `enabled` y las claves que no conoce.
+6. Sirve MCP en `/mcp` y la interfaz web en `/`, en el mismo puerto.
+7. Con SIGTERM (o Ctrl+C) para kiwix-serve y sale. En Windows, `taskkill /T /F` termina el árbol entero.
+
+Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la interfaz web funciona (para descargar un ZIM) y las herramientas explican qué falta.
+
+`mcp.json` de ejemplo tras arrancar:
 
 ```json
 {
   "name": "wikipedia",
-  "display_name": {"es": "Wikipedia", "en": "Wikipedia", "fr": "Wikipédia", "it": "Wikipedia"},
-  "description": {"en": "Local Wikipedia (Kiwix): articles in Markdown with their source, no internet needed", "es": "…", "fr": "…", "it": "…"},
+  "display_name": {"es": "Wikipedia", "en": "Wikipedia", "fr": "Wikipedia", "it": "Wikipedia"},
+  "description": {"es": "Wikipedia local (Kiwix): artículos en Markdown con su fuente, sin conexión a internet", "en": "…", "fr": "…", "it": "…"},
   "icon": "🌐",
   "icon_url": "http://127.0.0.1:10003/icon.svg",
   "enabled": true,
@@ -140,55 +160,59 @@ Example `mcp.json` after start-up:
 }
 ```
 
-## Folder layout
+## Estructura de la carpeta
 
 ```text
 ~/IA/MCP/wikipedia/
-├── mcp.json                  written by the server at start-up
-├── start-mcp-wikipedia.sh    Linux/macOS launcher
-├── start-mcp-wikipedia.bat   Windows launcher
-├── mcp-wikipedia.env         configuration
-├── .venv/                    Python environment
-├── bin/kiwix-serve[.exe]     if the installer downloaded it
-├── zim/*.zim                 the downloaded Wikipedia
-└── src/                      server, web interface and texts in four languages
+├── mcp.json                  lo escribe el servidor al arrancar
+├── start-mcp-wikipedia.sh    lanzador Linux/macOS
+├── start-mcp-wikipedia.bat   lanzador Windows
+├── mcp-wikipedia.env         configuración
+├── .venv/                    entorno de Python
+├── bin/kiwix-serve[.exe]     si lo descargó el instalador
+├── zim/*.zim                 la Wikipedia descargada
+└── src/                      servidor, interfaz web y textos en cuatro idiomas
 ```
 
-Repository extras: `kasaii.json` (KASAII store card) and `assets/` (icon and screenshots).
+En el repositorio, además: `kasaii.json` (ficha de la tienda de KASAII) y `assets/` (icono y capturas).
 
-## Checking it with KASAII
+## Comprobación con KASAII
 
 ```sh
 kasaii mcp list                         # "managed": true
-kasaii mcp start wikipedia              # ✅ MCP … at http://127.0.0.1:<port>/mcp
-tail -f ~/IA/logs/mcp-wikipedia.log     # includes the kiwix-serve log
+kasaii mcp start wikipedia              # ✅ MCP … en http://127.0.0.1:<puerto>/mcp
+tail -f ~/IA/logs/mcp-wikipedia.log     # incluye el registro de kiwix-serve
 kasaii mcp stop wikipedia
-pgrep -fa "MCP/wikipedia"               # nothing must be left (not even kiwix-serve)
-kasaii services list                    # no service of its own
+pgrep -fa "MCP/wikipedia"               # no debe quedar nada (ni kiwix-serve)
+kasaii services list                    # ningún servicio suyo
 ```
 
-From the command line, with the server running:
+Desde la línea de órdenes, con el servidor en marcha:
 
 ```sh
 ~/IA/MCP/wikipedia/.venv/bin/python ~/IA/MCP/wikipedia/src/wiki.py "Marie Curie"
-~/IA/MCP/wikipedia/.venv/bin/python ~/IA/MCP/wikipedia/src/wiki.py --list "relativity"
+~/IA/MCP/wikipedia/.venv/bin/python ~/IA/MCP/wikipedia/src/wiki.py --list "relatividad"
 ```
 
-## Uninstalling
+## Desinstalación
 
 ```sh
-./install.sh --uninstall              # deletes the folder, including the ZIM files
-./install.sh --uninstall --keep-zim   # keeps the ZIM files (they can take tens of GB)
+./install.sh --uninstall              # borra la carpeta, incluidos los ZIM
+./install.sh --uninstall --keep-zim   # conserva los ZIM (pueden ocupar decenas de GB)
 ```
 
-## Changes from 1.x
+## Cambios respecto a la 1.x
 
-- No systemd: `kiwix-wiki.service` and `wikipedia-mcp.service` are gone (the installer removes them); kiwix-serve is a child of the server.
-- Cross-platform: search moved from `buscar_wiki.sh` (bash + curl) to Python; installers for Linux, macOS and Windows; kiwix-tools is downloaded if missing.
-- Configuration in `mcp-wikipedia.env`; the token moves from `mcp.env`/`MCP_TOKEN` to `MCP_WIKIPEDIA_TOKEN`.
-- `mcp.json` is written by the server with the real `url` after opening the port, and adds `web_url`.
-- New web interface, installer with a browser tab, four languages, and the tools `get_article` and `list_articles` (formerly `search_wikipedia`).
+- Sin systemd: desaparecen `kiwix-wiki.service` y `wikipedia-mcp.service` (el instalador los quita); kiwix-serve es hijo del servidor.
+- Multiplataforma: la búsqueda pasa de `buscar_wiki.sh` (bash + curl) a Python; instaladores para Linux, macOS y Windows; kiwix-tools se descarga si falta.
+- Configuración en `mcp-wikipedia.env`; el token pasa de `mcp.env`/`MCP_TOKEN` a `MCP_WIKIPEDIA_TOKEN`.
+- `mcp.json` lo escribe el servidor con la `url` real tras abrir el puerto, y añade `web_url`.
+- Interfaz web nueva, instalador con pestaña del navegador, cuatro idiomas y las herramientas `get_article` y `list_articles` (antes `search_wikipedia`).
 
----
+## Licencia
 
-Wikipedia is a trademark of the Wikimedia Foundation. This project is not affiliated with or endorsed by the Wikimedia Foundation or Kiwix. Article content comes from Wikipedia under its own licence (CC BY-SA).
+mcp-wikipedia es software libre: se publica con licencia **GPL-3.0-or-later** (GNU General Public License, versión 3 o posterior). El texto completo está en [`LICENSE`](LICENSE), y los componentes de terceros que se descargan (kiwix-tools, librerías de Python y la propia Wikipedia) están en [`THIRD_PARTY.md`](THIRD_PARTY.md) con su licencia y su origen.
+
+Copyright (C) 2026 maxlinux2000.
+
+Wikipedia es una marca registrada de la Fundación Wikimedia. Este proyecto no está afiliado ni respaldado por la Fundación Wikimedia ni por Kiwix. El contenido de los artículos procede de Wikipedia, con su propia licencia (CC BY-SA).

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 # install-macos.sh — instala mcp-wikipedia para KASAII en macOS (Apple Silicon o Intel).
 #   ./install-macos.sh                 (pregunta qué Wikipedia descargar)
 #   ./install-macos.sh --lang es -y    (Wikipedia en español, versión mini, sin preguntas)
@@ -13,7 +15,8 @@ case "$SYS_LANG" in
 esac
 
 # Python 3.9+: el de python.org, Homebrew o las Command Line Tools de Xcode
-PY=${PYTHON:-}
+# KASAII_PYTHON: el Python que da KASAII (en la app de macOS puede no haber python3 en el sistema)
+PY=${KASAII_PYTHON:-${PYTHON:-}}
 if [ -z "$PY" ]; then
   for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 python3 /usr/bin/python3; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then

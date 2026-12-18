@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 mcp-wikipedia — servidor MCP (streamable-http) + WebUI para la Wikipedia local (Kiwix).
 
@@ -271,43 +273,45 @@ def _zim_facts() -> tuple:
     example = {"es": "Julio César", "ca": "Juli Cèsar", "fr": "Jules César", "de": "Gaius Iulius Caesar",
                "it": "Gaio Giulio Cesare", "pt": "Júlio César"}.get(lang, "Julius Caesar")
     ex_path = f"/content/{book}/{example.replace(' ', '_')}"
-    scope = ("This copy is the 'mini' edition: each article has only its introduction, not the full text. "
-             if info.get("flavour") == "mini" else "")
+    scope = ("Note: this copy is the small \"mini\" edition. Each article has only its introduction, "
+             "not the full text." if info.get("flavour") == "mini" else "")
     return lang_txt, example, ex_path, scope
 
 
 def tools_spec() -> list:
+    """Descripciones para el modelo, en inglés (los modelos locales pequeños las siguen mejor):
+    frases cortas, primero qué hace y cuándo usarla, reglas numeradas y un ejemplo por parámetro."""
     s = STATE.settings
     lang_txt, example, ex_path, scope = _zim_facts()
     return [
         {
             "name": "get_article",
             "description": (
-                "Read an article of the offline Wikipedia and get its text as Markdown. "
-                "Call it BEFORE answering any factual question (people, places, history, science, definitions) "
-                "and answer only from the text it returns, citing the article title. Never invent content "
-                "that is not in the returned text.\n"
-                f"The encyclopedia is in {lang_txt}: write the query in that language. {scope}\n"
-                "How to call it:\n"
-                f"- query: the article title or topic, e.g. \"{example}\". An exact title opens that article "
-                "directly; otherwise the best match of a search is returned.\n"
-                f"- path (optional): the exact path of an article, as shown by list_articles or by a "
-                f"disambiguation result, e.g. \"{ex_path}\". If you give a path, it is opened directly.\n"
-                f"- max_words (optional): default {s.default_max_words}, maximum {s.max_words_limit}. "
-                "If the text ends with '[truncated]' and you need more, call again with a larger value.\n"
-                "If the result says it is a disambiguation page, it lists the possible articles with their "
-                "paths: call get_article again with the path of the right one."
-            ),
+                "Get the text of one Wikipedia article from the offline copy on this computer. "
+                "Use this tool first for any factual question: people, places, history, science, dates, definitions.\n"
+                "Rules:\n"
+                f"1. Write the query in {lang_txt}, the language of this Wikipedia. "
+                f"Use the article title if you know it, for example \"{example}\".\n"
+                "2. Answer only with facts from the returned text, and say which article you used. "
+                "Do not add facts that are not in the text.\n"
+                "3. If the result is a list of possible articles (a disambiguation page), choose the right one "
+                "and call get_article again with its path.\n"
+                "4. If the text ends with \"[truncated]\" and you need more, call get_article again with the same "
+                f"path and a bigger max_words (maximum {s.max_words_limit}).\n"
+                + (scope.strip() if scope else "")
+            ).strip(),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": {"type": "string",
-                              "description": f"Article title or topic in {lang_txt}, e.g. \"{example}\"."},
+                              "description": f"Article title or topic, in {lang_txt}. Example: \"{example}\"."},
                     "path": {"type": "string",
-                             "description": f"Optional exact article path, e.g. \"{ex_path}\"."},
+                             "description": ("Optional. Exact article path copied from a previous result. "
+                                             f"Example: \"{ex_path}\".")},
                     "max_words": {"type": "integer", "default": s.default_max_words, "minimum": 50,
                                   "maximum": s.max_words_limit,
-                                  "description": f"Maximum words to return (default {s.default_max_words})."},
+                                  "description": (f"Optional. How many words to return. Default {s.default_max_words}, "
+                                                  f"maximum {s.max_words_limit}.")},
                 },
                 "required": ["query"],
             },
@@ -315,21 +319,21 @@ def tools_spec() -> list:
         {
             "name": "list_articles",
             "description": (
-                "Search the offline Wikipedia and list the matching articles: title, path and a short snippet. "
-                "It does NOT return the article text, and the snippets are not reliable content: to read an "
-                "article, call get_article with its path.\n"
-                f"The encyclopedia is in {lang_txt}: write the query in that language.\n"
-                "Use it when the topic is ambiguous (several people or places with the same name) or when "
-                "get_article returned the wrong article.\n"
-                f"Example: list_articles(query=\"{example}\") → choose the right title → "
-                f"get_article(query=\"{example}\", path=\"<its path>\")."
+                "List Wikipedia articles that match a search, from the offline copy on this computer: "
+                "title, path and a short snippet. This tool does NOT return the article text, and the "
+                "snippets can be wrong or incomplete.\n"
+                "Use it only when get_article returned the wrong article, or when the name is ambiguous "
+                "(several people or places with the same name). Then call get_article with the path of the "
+                "right article.\n"
+                f"Write the query in {lang_txt}. Example: list_articles(query=\"{example}\"), then "
+                f"get_article(query=\"{example}\", path=\"<path from the list>\")."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": f"Search words in {lang_txt}."},
+                    "query": {"type": "string", "description": f"Search words, in {lang_txt}. Example: \"{example}\"."},
                     "limit": {"type": "integer", "default": 8, "minimum": 1, "maximum": 25,
-                              "description": "How many articles to list (default 8)."},
+                              "description": "Optional. How many articles to list. Default 8."},
                 },
                 "required": ["query"],
             },
@@ -535,6 +539,14 @@ def build_app() -> FastAPI:
     @app.get("/favicon.ico")
     async def icon():
         return FileResponse(ICON, media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+    @app.get("/i18n/{lang}.json")
+    async def webui_texts(lang: str):
+        # textos de la WebUI (claves web.* de src/i18n/<idioma>.json)
+        if lang not in i18n.SUPPORTED:
+            raise HTTPException(404)
+        data = {k[4:]: v for k, v in i18n.messages(lang).items() if k.startswith("web.")}
+        return JSONResponse(data, headers={"Cache-Control": "no-cache"})
 
     @app.get("/setup")
     async def setup_page():

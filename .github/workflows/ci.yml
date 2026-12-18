@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
+# Comprobaciones en los tres sistemas (contrato KASAII, «Multiplataforma»)
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependencias
+        run: python -m pip install -r requirements.txt
+      - name: Traducciones (cuatro idiomas, mismas claves)
+        run: python scripts/check_i18n.py
+      - name: Sintaxis de Python
+        run: python -m compileall -q src install.py installer_ui.py scripts
+      - name: Prueba de humo del servidor
+        run: python scripts/smoke_test.py
+      - name: Ayuda del instalador
+        run: python install.py --help

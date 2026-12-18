@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 runtime.py — piezas de arranque de mcp-wikipedia (contrato KASAII).
 
@@ -162,13 +164,14 @@ def write_mcp_json(port: int, kiwix_port: int | None, token: str, setup: bool = 
     data = read_mcp_json()
     data["name"] = SERVER_NAME
     # display_name y description por idioma (contrato KASAII, «Idioma»); se respetan si el usuario los cambió
-    if data.get("display_name") in (None, "", "Wikipedia"):
-        data["display_name"] = {"es": "Wikipedia", "en": "Wikipedia", "fr": "Wikipédia", "it": "Wikipedia"}
+    # (las tablas por idioma son nuestras y se refrescan; un texto propio del usuario se respeta)
+    if isinstance(data.get("display_name"), dict) or data.get("display_name") in (None, "", "Wikipedia"):
+        data["display_name"] = i18n.table("mcp_display_name")
     # 🌐 en todas partes (KASAII, WebUI, instalador). 📚 es del RAG: si quedó de una versión anterior, se corrige.
     if data.get("icon") in (None, "", "📚", "🧩"):
         data["icon"] = "🌐"
     desc = data.get("description")
-    if not desc or (isinstance(desc, str) and desc.startswith("Wikipedia local (Kiwix)")):
+    if not desc or isinstance(desc, dict) or (isinstance(desc, str) and desc.startswith("Wikipedia local (Kiwix)")):
         data["description"] = i18n.table("mcp_description")
     data.setdefault("enabled", True)
     data["icon_url"] = f"http://127.0.0.1:{port}/icon.svg"

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 # install.sh — elige el instalador según el sistema (Linux o macOS). En Windows: install-windows.bat
 HERE=$(cd "$(dirname "$0")" && pwd)
 case "$(uname -s)" in

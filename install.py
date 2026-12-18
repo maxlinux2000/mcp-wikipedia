@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 install.py — mcp-wikipedia installer for KASAII (Linux, macOS, Windows).
 
@@ -72,10 +74,10 @@ OWN_WIN_TASK = "KASAII mcp-wikipedia"
 
 KIWIX_RELEASES = kiwix_tools.releases_url()
 COPY_ITEMS = ["src", f"{LAUNCHER}.sh", f"{LAUNCHER}.bat", "requirements.txt",
-              "README.md", "README.es.md", "README.fr.md", "README.it.md",
+              "README.md", "README.en.md", "README.fr.md", "README.it.md", "LICENSE", "THIRD_PARTY.md",
               f"{ENV_NAME}.example"]
 LEGACY_FILES = ["common.sh", "buscar_wiki.sh", "download_wikipedia.sh", "wikipedia_mcp_server.py",
-                "install.sh"]
+                "install.sh", "README.es.md"]
 
 ASSUME_YES = False
 DRY = False
@@ -187,6 +189,13 @@ def remove(path: Path) -> None:
             path.unlink()
         except OSError as e:
             warn(t("remove_failed", path=path, err=e))
+
+
+def base_python() -> str:
+    """Python con el que crear .venv: KASAII_PYTHON (versiones empaquetadas de KASAII, donde puede no haber
+    Python en el sistema) o, sin KASAII, el que ejecuta este instalador."""
+    kp = os.environ.get("KASAII_PYTHON")
+    return kp if kp and Path(kp).is_file() else sys.executable
 
 
 def venv_python(target: Path) -> Path:
@@ -461,7 +470,7 @@ def make_venv(target: Path) -> None:
     if py.exists() and run([py, "-c", "import sys"]).returncode != 0:
         remove(target / ".venv")
     if not py.exists():
-        r = run([sys.executable, "-m", "venv", target / ".venv"])
+        r = run([base_python(), "-m", "venv", target / ".venv"])
         if r.returncode != 0:
             hint = " (Debian/Ubuntu: sudo apt install python3-venv)" if IS_LINUX else ""
             die(t("venv_failed", hint=hint, err=r.stderr.strip()))
@@ -729,7 +738,7 @@ def main() -> int:
     say(t("h_title", system=sysname))
     say("======================================================")
     say(f" {t('h_target')}: {target}")
-    say(f" Python: {sys.executable} ({platform.python_version()})")
+    say(f" Python: {base_python()}")
     say(f" {t('h_service')}: {t('h_service_yes') if args.service else t('h_service_no')}")
     say("======================================================")
     if HERE.resolve() == target.resolve():

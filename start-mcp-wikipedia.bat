@@ -1,4 +1,6 @@
 @echo off
+rem SPDX-License-Identifier: GPL-3.0-or-later
+rem Copyright (C) 2026 maxlinux2000
 rem start-mcp-wikipedia.bat: arranca el servidor en primer plano (KASAII lo lanza y lo para).
 rem kiwix-serve lo arranca el propio servidor como hijo suyo, asi muere con el.
 cd /d "%~dp0"

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 zim_download.py — lista y descarga ZIM de Wikipedia (mini / nopic / maxi).
 
@@ -102,10 +104,16 @@ def list_available(lang: str, mirror: str = DEFAULT_MIRROR, with_sizes: bool = T
     return out
 
 
-def human(n: float) -> str:
+def decimal(text: str, lang: str | None = None) -> str:
+    """Coma decimal en es, fr e it; punto en en (contrato KASAII)."""
+    import i18n
+    return text.replace(".", ",") if (i18n.norm(lang) or i18n.current()) in ("es", "fr", "it") else text
+
+
+def human(n: float, lang: str | None = None) -> str:
     for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
         if n < 1024 or unit == "TiB":
-            return f"{n:.1f} {unit}" if unit != "B" else f"{int(n)} B"
+            return f"{int(n)} B" if unit == "B" else decimal(f"{n:.1f} {unit}", lang)
         n /= 1024
     return str(n)
 

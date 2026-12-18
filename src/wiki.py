@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 wiki.py — cliente de kiwix-serve: búsqueda y artículo en Markdown limpio.
 

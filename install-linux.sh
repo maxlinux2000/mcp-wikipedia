@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 # install-linux.sh — instala mcp-wikipedia para KASAII en Linux.
 #   ./install-linux.sh                 (pregunta qué Wikipedia descargar)
 #   ./install-linux.sh --lang es -y    (Wikipedia en español, versión mini, sin preguntas)
@@ -6,7 +8,8 @@
 # Mensajes: KASAII_LANG (es, en, fr, it), si no el idioma del sistema, si no inglés.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-PY=${PYTHON:-python3}
+# KASAII_PYTHON: el Python que da KASAII (en sus versiones empaquetadas puede no haber python3 en el sistema)
+PY=${KASAII_PYTHON:-${PYTHON:-python3}}
 case "${KASAII_LANG:-${LC_ALL:-${LC_MESSAGES:-$LANG}}}" in
   es*) L=es ;; fr*) L=fr ;; it*) L=it ;; *) L=en ;;
 esac

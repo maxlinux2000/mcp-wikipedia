@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 maxlinux2000
 """
 installer_ui.py — interfaz web del instalador de mcp-wikipedia (solo biblioteca estándar).
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import secrets
 import shutil
 import subprocess
@@ -32,11 +35,16 @@ IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 
 
+def _dec(text: str) -> str:
+    """Coma decimal en es, fr e it; punto en en."""
+    return text.replace(".", ",") if i18n.current() in ("es", "fr", "it") else text
+
+
 def human(n: float) -> str:
     n = float(n or 0)
     for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
         if n < 1024 or unit == "TiB":
-            return f"{int(n)} B" if unit == "B" else f"{n:.1f} {unit}"
+            return f"{int(n)} B" if unit == "B" else _dec(f"{n:.1f} {unit}")
         n /= 1024
     return str(n)
 
@@ -114,6 +122,10 @@ class InstallerUI:
                 path = urlparse(self.path).path
                 if path == "/":
                     return self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
+                m = re.fullmatch(r"/i18n/(es|en|fr|it)\.json", path)
+                if m:  # textos de la página: claves inst.* de src/i18n/<idioma>.json
+                    data = {k[5:]: v for k, v in i18n.messages(m.group(1)).items() if k.startswith("inst.")}
+                    return self._send(200, json.dumps(data, ensure_ascii=False).encode())
                 if path == "/state":
                     if self.headers.get("X-Install-Token") != ui.token:
                         return self._send(403)
@@ -235,7 +247,7 @@ class InstallerUI:
             if total:
                 frac = min(done / total, 1)
                 bar = "█" * int(frac * width) + "░" * (width - int(frac * width))
-                line = (f"\r   {bar} {frac * 100:5.1f}%  "
+                line = (f"\r   {bar} {_dec(f'{frac * 100:5.1f}')} %  "
                         + t("ui_bar", done=human(done), total=human(total), left=human(total - done)))
             else:
                 line = "\r   " + t("ui_downloaded", size=human(done))
