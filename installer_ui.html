@@ -110,7 +110,7 @@ async function loadLang(l){
 let LANG = "en", LANG_APPLIED = false;
 function t(k, v){ let s = (I18N[LANG]||{})[k] ?? (I18N.en||{})[k] ?? (I18N.es||{})[k] ?? k; for (const [a,b] of Object.entries(v||{})) s = s.split("{"+a+"}").join(b); return s; }
 async function setLang(l){
-  if (!["es","en","fr","it"].includes(l) || (l === LANG && LANG_APPLIED)) return;
+  if (!["es","en","fr","it","de"].includes(l) || (l === LANG && LANG_APPLIED)) return;
   await Promise.all([loadLang(l), loadLang("en")]);
   LANG = l; LANG_APPLIED = true; document.documentElement.lang = l; document.title = t("title"); $("#h1").textContent = t("h1");
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));

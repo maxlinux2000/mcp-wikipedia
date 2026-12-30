@@ -6,7 +6,7 @@ install.py — mcp-wikipedia installer for KASAII (Linux, macOS, Windows).
 
 Usually run through install.sh / install-linux.sh / install-macos.sh / install-windows.bat.
 It prepares the server for KASAII; it does not start it or create services (except with --service).
-Messages follow KASAII_LANG (es, en, fr, it), then the system language, then English; --ui-lang forces one.
+Messages follow KASAII_LANG (es, en, fr, it, de), then the system language, then English; --ui-lang forces one.
 
 Examples:
   install ...                      install or update (asks which Wikipedia to download)
@@ -17,7 +17,7 @@ Examples:
   install ... --status             show what is installed
   install ... --uninstall [--keep-zim]
   install ... --no-browser         terminal only (by default a browser tab opens too)
-Options: --ia-dir PATH (default $IA_DIR or ~/IA), --ui-lang es|en|fr|it, --gui, -n/--dry-run, -h
+Options: --ia-dir PATH (default $IA_DIR or ~/IA), --ui-lang es|en|fr|it|de, --gui, -n/--dry-run, -h
 """
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ OWN_WIN_TASK = "KASAII mcp-wikipedia"
 
 KIWIX_RELEASES = kiwix_tools.releases_url()
 COPY_ITEMS = ["src", f"{LAUNCHER}.sh", f"{LAUNCHER}.bat", "requirements.txt",
-              "README.md", "README.en.md", "README.fr.md", "README.it.md", "LICENSE", "THIRD_PARTY.md",
+              "README.md", "README.en.md", "README.fr.md", "README.it.md", "README.de.md", "LICENSE", "THIRD_PARTY.md",
               f"{ENV_NAME}.example"]
 LEGACY_FILES = ["common.sh", "buscar_wiki.sh", "download_wikipedia.sh", "wikipedia_mcp_server.py",
                 "install.sh", "README.es.md"]

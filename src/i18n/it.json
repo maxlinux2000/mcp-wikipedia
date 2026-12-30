@@ -24,7 +24,7 @@
   "arg_no_service": "(per compatibilità; non fa nulla)",
   "arg_service": "crea un servizio (solo senza KASAII)",
   "arg_status": "mostra cosa è installato",
-  "arg_ui_lang": "lingua dei messaggi (es, en, fr, it)",
+  "arg_ui_lang": "lingua dei messaggi (es, en, fr, it, de)",
   "arg_uninstall": "elimina la cartella e i servizi",
   "arg_yes": "senza domande (e senza browser)",
   "arg_zim": "variante da scaricare",

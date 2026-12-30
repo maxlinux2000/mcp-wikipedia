@@ -36,8 +36,8 @@ IS_MAC = sys.platform == "darwin"
 
 
 def _dec(text: str) -> str:
-    """Coma decimal en es, fr e it; punto en en."""
-    return text.replace(".", ",") if i18n.current() in ("es", "fr", "it") else text
+    """Coma decimal en es, fr, it y de; punto en en."""
+    return text.replace(".", ",") if i18n.current() in ("es", "fr", "it", "de") else text
 
 
 def human(n: float) -> str:
@@ -122,7 +122,7 @@ class InstallerUI:
                 path = urlparse(self.path).path
                 if path == "/":
                     return self._send(200, HTML.read_bytes(), "text/html; charset=utf-8")
-                m = re.fullmatch(r"/i18n/(es|en|fr|it)\.json", path)
+                m = re.fullmatch(r"/i18n/(" + "|".join(i18n.SUPPORTED) + r")\.json", path)
                 if m:  # textos de la página: claves inst.* de src/i18n/<idioma>.json
                     data = {k[5:]: v for k, v in i18n.messages(m.group(1)).items() if k.startswith("inst.")}
                     return self._send(200, json.dumps(data, ensure_ascii=False).encode())
@@ -309,7 +309,7 @@ class InstallerUI:
             s = (raw or "").strip().lower()
             if not s:
                 return True, bool(default)
-            if s[0] in "syo":  # sí / yes / oui / sì
+            if s[0] in "syoj":  # sí / yes / oui / sì / ja
                 return True, True
             if s[0] == "n":
                 return True, False

@@ -181,8 +181,8 @@ dt{color:var(--muted);font-size:13px} dd{margin:0}
 
 <script>
 "use strict";
-/* ---------- textos (es, en, fr, it): src/i18n/<idioma>.json, servidos en /i18n/<idioma>.json ---------- */
-const SUPPORTED = ["es", "en", "fr", "it"];
+/* ---------- textos (es, en, fr, it, de): src/i18n/<idioma>.json, servidos en /i18n/<idioma>.json ---------- */
+const SUPPORTED = ["es", "en", "fr", "it", "de"];
 const I18N = {};
 async function loadLang(l){
   if (I18N[l]) return;
@@ -196,7 +196,7 @@ const SETUP = location.pathname.replace(/\/+$/, "") === "/setup";  // configurac
 let setupListed = false;
 let STATUS = null, CURRENT = null, pollTimer = null;
 const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return SUPPORTED.includes(c) ? c : null; };
-// un idioma que no es uno de los cuatro (alemán, sueco…) se trata como inglés, igual que en KASAII
+// un idioma que no es uno de los cinco (sueco, portugués…) se trata como inglés, igual que en KASAII
 const asLang = (v) => normLang(v) || "en";
 let LANG = asLang(params.get("lang") || (navigator.languages || [])[0] || navigator.language);
 function t(key, vars){

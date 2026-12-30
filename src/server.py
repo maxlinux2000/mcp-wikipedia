@@ -65,7 +65,7 @@ REQ_LANG = contextvars.ContextVar("req_lang", default=None)
 def lang_of(request) -> str:
     """Idioma de una petición: X-Kasaii-Lang, Accept-Language o el de arranque."""
     explicit = request.headers.get("x-kasaii-lang")
-    if explicit:  # un idioma que no es uno de los cuatro se trata como inglés
+    if explicit:  # un idioma que no es uno de los cinco se trata como inglés
         return i18n.norm(explicit) or "en"
     return i18n.from_accept_language(request.headers.get("accept-language")) or i18n.current()
 

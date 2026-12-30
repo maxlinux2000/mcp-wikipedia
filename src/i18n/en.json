@@ -24,7 +24,7 @@
   "arg_no_service": "(for compatibility; does nothing)",
   "arg_service": "create a service (only without KASAII)",
   "arg_status": "show what is installed",
-  "arg_ui_lang": "language of the messages (es, en, fr, it)",
+  "arg_ui_lang": "language of the messages (es, en, fr, it, de)",
   "arg_uninstall": "delete the folder and the services",
   "arg_yes": "no questions (and no browser)",
   "arg_zim": "edition to download",

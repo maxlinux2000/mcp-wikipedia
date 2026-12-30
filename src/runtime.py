@@ -30,7 +30,7 @@ from pathlib import Path
 import i18n
 from i18n import LocalizedError, t
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 SERVER_NAME = "wikipedia"
 TOKEN_ENV = "MCP_WIKIPEDIA_TOKEN"
 ENV_FILE_NAME = "mcp-wikipedia.env"
@@ -51,7 +51,7 @@ LOCK_FILE = ROOT / ".mcp-wikipedia.lock"
 KIWIX_PID_FILE = ROOT / ".kiwix.pid"
 
 DEFAULTS = {
-    "WIKI_LANG": "",  # vacío: i18n.wiki_default_lang() (idioma de KASAII o, si no es uno de los cuatro, el del sistema)
+    "WIKI_LANG": "",  # vacío: i18n.wiki_default_lang() (idioma de KASAII o, si no es uno de los cinco, el del sistema)
     "WIKI_ZIM": "",            # nombre del .zim en WIKI_ZIM_DIR (o ruta absoluta); vacío = el más reciente del idioma
     "WIKI_ZIM_DIR": "",        # vacío = <carpeta>/zim
     "KIWIX_SERVE": "",         # vacío = <carpeta>/bin/kiwix-serve, luego el PATH

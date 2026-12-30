@@ -105,9 +105,9 @@ def list_available(lang: str, mirror: str = DEFAULT_MIRROR, with_sizes: bool = T
 
 
 def decimal(text: str, lang: str | None = None) -> str:
-    """Coma decimal en es, fr e it; punto en en (contrato KASAII)."""
+    """Coma decimal en es, fr, it y de; punto en en (contrato KASAII)."""
     import i18n
-    return text.replace(".", ",") if (i18n.norm(lang) or i18n.current()) in ("es", "fr", "it") else text
+    return text.replace(".", ",") if (i18n.norm(lang) or i18n.current()) in ("es", "fr", "it", "de") else text
 
 
 def human(n: float, lang: str | None = None) -> str:

@@ -3,13 +3,13 @@
 """
 i18n.py — textos de mcp-wikipedia en español, inglés, francés e italiano (contrato KASAII, «Idioma»).
 
-Los textos están en ficheros aparte, uno por idioma: src/i18n/{es,en,fr,it}.json (clave → texto).
+Los textos están en ficheros aparte, uno por idioma: src/i18n/{es,en,fr,it,de}.json (clave → texto).
 El español es el texto de partida; los otros tres son traducciones completas. scripts/check_i18n.py
 falla si a algún idioma le falta o le sobra una clave, o si no coinciden los huecos {…}.
 Si falta una traducción concreta se usa el inglés y, si tampoco está, el español.
 
 Idioma:
-  * al arrancar o instalar: KASAII_LANG; si no está, el del sistema (si es uno de los cuatro); si no, inglés;
+  * al arrancar o instalar: KASAII_LANG; si no está, el del sistema (si es uno de los cinco); si no, inglés;
   * en cada llamada MCP: cabeceras X-Kasaii-Lang o Accept-Language;
   * en la WebUI: ?lang= y postMessage({type: 'kasaii:lang'}).
 
@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SUPPORTED = ("es", "en", "fr", "it")
+SUPPORTED = ("es", "en", "fr", "it", "de")
 I18N_DIR = Path(__file__).resolve().parent / "i18n"
 _current = None
 _cache: dict = {}
@@ -40,7 +40,7 @@ def messages(lang: str) -> dict:
 
 
 def norm(value) -> str | None:
-    """'es-ES', 'fr_CH.UTF-8', 'IT' → 'es' / 'fr' / 'it'; None si no es uno de los cuatro."""
+    """'es-ES', 'fr_CH.UTF-8', 'DE' → 'es' / 'fr' / 'de'; None si no es uno de los cinco."""
     v = str(value or "").strip().lower().replace("_", "-")
     v = v.split(":")[0].split(".")[0][:2]
     return v if v in SUPPORTED else None
@@ -63,7 +63,7 @@ def from_accept_language(header: str | None) -> str | None:
     items = [it for it in sorted(items) if it[0] < 0 and it[2] and it[2] != "*"]
     if not items:
         return None
-    # manda el idioma preferido; si no es uno de los cuatro (alemán, sueco…), inglés
+    # manda el idioma preferido; si no es uno de los cinco (sueco, portugués…), inglés
     return norm(items[0][2]) or "en"
 
 
@@ -94,13 +94,13 @@ def _code(value) -> str | None:
 
 
 def system_lang() -> str | None:
-    """Idioma del sistema si es uno de los cuatro; si es otro (alemán, sueco…), inglés."""
+    """Idioma del sistema si es uno de los cinco; si es otro (sueco, portugués…), inglés."""
     code = system_code()
     return (norm(code) or "en") if code else None
 
 
 def default_lang() -> str:
-    """KASAII_LANG → idioma del sistema → inglés. Un idioma que no es uno de los cuatro cuenta como inglés."""
+    """KASAII_LANG → idioma del sistema → inglés. Un idioma que no es uno de los cinco cuenta como inglés."""
     env = os.environ.get("KASAII_LANG")
     if env and env.strip():
         return norm(env) or "en"
@@ -109,7 +109,7 @@ def default_lang() -> str:
 
 def wiki_default_lang() -> str:
     """Idioma propuesto para la Wikipedia (el contenido, no los mensajes). Si el sistema está en un idioma
-    que KASAII no tiene (alemán, sueco…), KASAII habla inglés, pero la Wikipedia propuesta es la de ese idioma."""
+    que KASAII no tiene (sueco, portugués…), KASAII habla inglés, pero la Wikipedia propuesta es la de ese idioma."""
     code = system_code()
     if code and code not in SUPPORTED:
         return code
@@ -140,7 +140,7 @@ def t(key: str, lang: str | None = None, /, **kw) -> str:
 
 
 def table(key: str) -> dict:
-    """{es: …, en: …, fr: …, it: …} para mcp.json (display_name, description)."""
+    """{es: …, en: …, fr: …, it: …, de: …} para mcp.json (display_name, description)."""
     return {lang: t(key, lang) for lang in SUPPORTED}
 
 

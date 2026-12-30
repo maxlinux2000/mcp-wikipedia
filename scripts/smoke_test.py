@@ -62,11 +62,22 @@ def main() -> int:
                                  "params": {"name": "get_article", "arguments": {"query": "x"}}},
                    {"X-Kasaii-Lang": "it"})["result"]
         assert res["isError"] and "Wikipedia locale" in res["content"][0]["text"], res
+        res = post(data["url"], {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                 "params": {"name": "get_article", "arguments": {"query": "x"}}},
+                   {"X-Kasaii-Lang": "de"})["result"]
+        assert res["isError"] and "lokale Wikipedia" in res["content"][0]["text"], res
+        res = post(data["url"], {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                 "params": {"name": "get_article", "arguments": {"query": "x"}}},
+                   {"X-Kasaii-Lang": "sv"})["result"]  # un idioma que no es uno de los cinco → inglés
+        assert res["isError"] and "local Wikipedia" in res["content"][0]["text"], res
+        assert data["display_name"].get("de") and data["description"].get("de"), data
+        with LOCAL.open(base + "/i18n/de.json", timeout=5) as r:
+            assert json.loads(r.read())["tab_search"] == "Suchen"
         with LOCAL.open(base + "/i18n/es.json", timeout=5) as r:
             assert "tab_search" in json.loads(r.read())
         with LOCAL.open(base + "/setup", timeout=5) as r:
             assert b"<html" in r.read()
-        print("✅ /health, tools/list, error en italiano, textos de la WebUI y /setup")
+        print("✅ /health, tools/list, errores en italiano, alemán e inglés, textos de la WebUI y /setup")
         ok = True
     finally:
         proc.terminate()

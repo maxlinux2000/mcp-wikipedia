@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Target <carpeta> -NoService
 #   powershell -ExecutionPolicy Bypass -File install.ps1            (instalacion a mano, con preguntas)
 # -Target y no -Home: $Home es una variable reservada de PowerShell.
-# Mensajes: KASAII_LANG (es, en, fr, it), si no el idioma de Windows, si no ingles.
+# Mensajes: KASAII_LANG (es, en, fr, it, de), si no el idioma de Windows, si no ingles.
 param(
     [string]$Target = "",
     [switch]$NoService,
@@ -22,7 +22,7 @@ function Get-UiLang {
     if (-not $l) { try { $l = (Get-UICulture).TwoLetterISOLanguageName } catch { $l = "en" } }
     $l = "$l".ToLower()
     if ($l.Length -gt 2) { $l = $l.Substring(0, 2) }
-    if (@("es", "en", "fr", "it") -contains $l) { return $l }
+    if (@("es", "en", "fr", "it", "de") -contains $l) { return $l }
     return "en"
 }
 
@@ -48,7 +48,8 @@ if (-not $py) {
         es = "Falta Python 3.9 o posterior. Instálalo con: winget install -e --id Python.Python.3.12";
         en = "Python 3.9 or later is missing. Install it with: winget install -e --id Python.Python.3.12";
         fr = "Python 3.9 ou ultérieur manque. Installez-le avec : winget install -e --id Python.Python.3.12";
-        it = "Manca Python 3.9 o successivo. Installalo con: winget install -e --id Python.Python.3.12"
+        it = "Manca Python 3.9 o successivo. Installalo con: winget install -e --id Python.Python.3.12";
+        de = "Python 3.9 oder neuer fehlt. Installiere es mit: winget install -e --id Python.Python.3.12"
     }
     Write-Host ("❌ " + $msg[(Get-UiLang)])
     exit 1

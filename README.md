@@ -1,4 +1,4 @@
-🇪🇸 [Español](README.md) · 🇬🇧 [English](README.en.md) · 🇫🇷 [Français](README.fr.md) · 🇮🇹 [Italiano](README.it.md)
+🇪🇸 [Español](README.md) · 🇬🇧 [English](README.en.md) · 🇫🇷 [Français](README.fr.md) · 🇮🇹 [Italiano](README.it.md) · 🇩🇪 [Deutsch](README.de.md)
 
 # 🌐 mcp-wikipedia para KASAII
 
@@ -9,7 +9,7 @@ Wikipedia sin conexión para tu IA local. Sirve los ficheros ZIM de Wikipedia de
 - **Dos herramientas MCP** para el modelo: `get_article` (lee un artículo) y `list_articles` (lista candidatos). Pensadas para modelos locales pequeños: ejemplos en las descripciones, resuelven las páginas de desambiguación y toleran argumentos imperfectos.
 - **Interfaz web** dentro de KASAII: buscar y leer artículos, añadirlos al chat, y descargar o cambiar de Wikipedia con barra de progreso.
 - **Instalador con pestaña del navegador**: preguntas, pasos y una barra de progreso de la descarga (bytes descargados y que faltan, velocidad, tiempo restante).
-- **Cuatro idiomas**: español, inglés, francés e italiano, según el idioma de KASAII.
+- **Cinco idiomas**: español, inglés, francés, italiano y alemán, según el idioma de KASAII.
 - **Cumple el contrato de KASAII**: sin servicios en segundo plano; KASAII lo arranca y lo para, y kiwix-serve funciona como proceso hijo suyo.
 
 ## Capturas
@@ -45,7 +45,7 @@ Sin escritorio (por ejemplo, por SSH), con `-y` o con `--no-browser`, todo va po
 ./install.sh --lang es -y        # Wikipedia en español, versión mini, sin preguntas
 ./install.sh --zim nopic         # versión: mini | nopic | maxi | none
 ./install.sh --no-download       # sin ZIM por ahora (se descarga luego desde la interfaz web)
-./install.sh --ui-lang fr        # mensajes en francés (es, en, fr, it)
+./install.sh --ui-lang fr        # mensajes en francés (es, en, fr, it, de)
 ./install.sh --no-browser        # solo terminal
 ./install.sh --status            # qué hay instalado y si queda algún servicio antiguo
 ./install.sh --service           # SOLO si lo usas sin KASAII
@@ -67,6 +67,8 @@ La primera vez, en la pestaña ⚙ del panel 📚 de KASAII (o en la pestaña Bi
 | `maxi` | artículos completos con imágenes (la más grande) |
 
 La Wikipedia en inglés ocupa decenas de GB; otros idiomas, bastante menos. Con `mini` el modelo solo ve las introducciones, así que para preguntas de detalle conviene `nopic`.
+
+Si el sistema está en un idioma que KASAII no tiene (sueco, portugués…), KASAII se ve en inglés, pero propone la Wikipedia en el idioma del sistema.
 
 El texto de Wikipedia se publica con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); las imágenes de la versión `maxi`, con la licencia de cada una. La página de configuración lo recuerda.
 
@@ -102,7 +104,7 @@ Todo está en `mcp-wikipedia.env`, dentro de la carpeta del servidor (una línea
 
 | Clave | Por defecto | Uso |
 | --- | --- | --- |
-| `WIKI_LANG` | el idioma de KASAII | Idioma de la Wikipedia; se usa el ZIM más reciente de ese idioma |
+| `WIKI_LANG` | el idioma de KASAII (o el del sistema, si no es uno de los cinco) | Idioma de la Wikipedia; se usa el ZIM más reciente de ese idioma |
 | `WIKI_ZIM` | (vacío) | Fija un ZIM concreto (nombre en `zim/` o ruta) |
 | `WIKI_ZIM_DIR` | `zim/` | Carpeta de los ZIM (por ejemplo, un disco externo) |
 | `KIWIX_SERVE` | (vacío) | Ruta de kiwix-serve si no está en `bin/` |
@@ -118,15 +120,15 @@ Todo lo que ve el usuario está en español, inglés, francés e italiano.
 
 | Parte | De dónde sale el idioma |
 | --- | --- |
-| Instalador (terminal, pestaña del navegador, `--help`) | `--ui-lang`; si no, `KASAII_LANG`; si no, el idioma del sistema (si es uno de los cuatro); si no, inglés |
+| Instalador (terminal, pestaña del navegador, `--help`) | `--ui-lang`; si no, `KASAII_LANG`; si no, el idioma del sistema (si es uno de los cinco); si no, inglés |
 | Registro del servidor | `KASAII_LANG` al arrancar (o el idioma del sistema) |
 | Errores y avisos de las herramientas, y la línea «Fuente» | cabeceras `X-Kasaii-Lang` o `Accept-Language` de cada llamada |
 | Interfaz web | `?lang=`; `postMessage({type: 'kasaii:lang'})` lo cambia en vivo |
-| `mcp.json` | `display_name` y `description` como tabla `{es, en, fr, it}` |
+| `mcp.json` | `display_name` y `description` como tabla `{es, en, fr, it, de}` |
 
-Las descripciones de las herramientas que lee el modelo siguen en inglés, pero indican en qué idioma está el ZIM.
+Un idioma que no es uno de los cinco se trata como inglés. Las descripciones de las herramientas que lee el modelo siguen en inglés, pero indican en qué idioma está el ZIM.
 
-Los textos están en `src/i18n/{es,en,fr,it}.json` (el español es el texto de partida) y `scripts/check_i18n.py` comprueba que los cuatro tienen las mismas claves y huecos; lo ejecuta el CI en Linux, macOS y Windows.
+Los textos están en `src/i18n/{es,en,fr,it,de}.json` (el español es el texto de partida) y `scripts/check_i18n.py` comprueba que los cinco tienen las mismas claves y huecos, que `kasaii.json` tiene los cinco idiomas y que los cinco README empiezan por la barra de banderas; lo ejecuta el CI en Linux, macOS y Windows.
 
 ## Cómo arranca
 
@@ -145,8 +147,8 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
 ```json
 {
   "name": "wikipedia",
-  "display_name": {"es": "Wikipedia", "en": "Wikipedia", "fr": "Wikipedia", "it": "Wikipedia"},
-  "description": {"es": "Wikipedia local (Kiwix): artículos en Markdown con su fuente, sin conexión a internet", "en": "…", "fr": "…", "it": "…"},
+  "display_name": {"es": "Wikipedia", "en": "Wikipedia", "fr": "Wikipedia", "it": "Wikipedia", "de": "Wikipedia"},
+  "description": {"es": "Wikipedia local (Kiwix): artículos en Markdown con su fuente, sin conexión a internet", "en": "…", "fr": "…", "it": "…", "de": "…"},
   "icon": "🌐",
   "icon_url": "http://127.0.0.1:10003/icon.svg",
   "enabled": true,
@@ -156,7 +158,7 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.0"
+  "version": "2.0.1"
 }
 ```
 
@@ -171,7 +173,7 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
 ├── .venv/                    entorno de Python
 ├── bin/kiwix-serve[.exe]     si lo descargó el instalador
 ├── zim/*.zim                 la Wikipedia descargada
-└── src/                      servidor, interfaz web y textos en cuatro idiomas
+└── src/                      servidor, interfaz web y textos en cinco idiomas
 ```
 
 En el repositorio, además: `kasaii.json` (ficha de la tienda de KASAII) y `assets/` (icono y capturas).
@@ -207,7 +209,7 @@ Desde la línea de órdenes, con el servidor en marcha:
 - Multiplataforma: la búsqueda pasa de `buscar_wiki.sh` (bash + curl) a Python; instaladores para Linux, macOS y Windows; kiwix-tools se descarga si falta.
 - Configuración en `mcp-wikipedia.env`; el token pasa de `mcp.env`/`MCP_TOKEN` a `MCP_WIKIPEDIA_TOKEN`.
 - `mcp.json` lo escribe el servidor con la `url` real tras abrir el puerto, y añade `web_url`.
-- Interfaz web nueva, instalador con pestaña del navegador, cuatro idiomas y las herramientas `get_article` y `list_articles` (antes `search_wikipedia`).
+- Interfaz web nueva, instalador con pestaña del navegador, cinco idiomas y las herramientas `get_article` y `list_articles` (antes `search_wikipedia`).
 
 ## Licencia
 
