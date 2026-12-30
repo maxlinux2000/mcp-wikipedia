@@ -60,35 +60,60 @@ def from_accept_language(header: str | None) -> str | None:
                 except ValueError:
                     q = 0
         items.append((-q, i, bits[0]))
-    for _, _, code in sorted(items):
-        n = norm(code)
-        if n:
-            return n
-    return None
+    items = [it for it in sorted(items) if it[0] < 0 and it[2] and it[2] != "*"]
+    if not items:
+        return None
+    # manda el idioma preferido; si no es uno de los cuatro (alemán, sueco…), inglés
+    return norm(items[0][2]) or "en"
 
 
-def system_lang() -> str | None:
+def system_code() -> str | None:
+    """Código de dos letras del idioma del sistema, sea cual sea ('de', 'sv', 'es'…), o None."""
     for var in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
         v = os.environ.get(var)
         if v and v not in ("C", "POSIX", "C.UTF-8"):
-            return norm(v)
+            return _code(v)
     try:
         if os.name == "nt":
             import ctypes
             import locale
             lcid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-            return norm(locale.windows_locale.get(lcid, ""))
+            return _code(locale.windows_locale.get(lcid, ""))
         if sys.platform == "darwin":
             out = subprocess.run(["defaults", "read", "-g", "AppleLocale"], capture_output=True,
                                  text=True, timeout=3).stdout
-            return norm(out)
+            return _code(out)
     except Exception:
         pass
     return None
 
 
+def _code(value) -> str | None:
+    v = str(value or "").strip().lower().replace("_", "-").split(":")[0].split(".")[0][:2]
+    return v if len(v) == 2 and v.isalpha() else None
+
+
+def system_lang() -> str | None:
+    """Idioma del sistema si es uno de los cuatro; si es otro (alemán, sueco…), inglés."""
+    code = system_code()
+    return (norm(code) or "en") if code else None
+
+
 def default_lang() -> str:
-    return norm(os.environ.get("KASAII_LANG")) or system_lang() or "en"
+    """KASAII_LANG → idioma del sistema → inglés. Un idioma que no es uno de los cuatro cuenta como inglés."""
+    env = os.environ.get("KASAII_LANG")
+    if env and env.strip():
+        return norm(env) or "en"
+    return system_lang() or "en"
+
+
+def wiki_default_lang() -> str:
+    """Idioma propuesto para la Wikipedia (el contenido, no los mensajes). Si el sistema está en un idioma
+    que KASAII no tiene (alemán, sueco…), KASAII habla inglés, pero la Wikipedia propuesta es la de ese idioma."""
+    code = system_code()
+    if code and code not in SUPPORTED:
+        return code
+    return current()
 
 
 def set_lang(lang) -> str:

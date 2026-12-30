@@ -137,7 +137,7 @@ dt{color:var(--muted);font-size:13px} dd{margin:0}
       <div class="card pad">
         <h2 class="sec" data-i18n="download_title"></h2>
         <div class="row">
-          <input type="text" id="dlang" size="6" placeholder="es" data-i18n-title="lang_code_hint">
+          <input type="text" id="dlang" size="6" placeholder="es" list="dlangs" data-i18n-title="lang_code_hint"><datalist id="dlangs"><option value="es">español</option><option value="en">English</option><option value="fr">français</option><option value="it">italiano</option><option value="de">Deutsch</option><option value="pt">português</option><option value="ca">català</option><option value="eu">euskara</option><option value="gl">galego</option><option value="nl">Nederlands</option><option value="pl">polski</option><option value="sv">svenska</option><option value="ru">русский</option><option value="ja">日本語</option><option value="zh">中文</option><option value="ar">العربية</option></datalist>
           <button class="btn" id="dlist" data-i18n="see_versions"></button>
         </div>
         <div id="avail" style="margin-top:10px"></div>
@@ -196,7 +196,9 @@ const SETUP = location.pathname.replace(/\/+$/, "") === "/setup";  // configurac
 let setupListed = false;
 let STATUS = null, CURRENT = null, pollTimer = null;
 const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return SUPPORTED.includes(c) ? c : null; };
-let LANG = normLang(params.get("lang")) || (navigator.languages || [navigator.language]).map(normLang).find(Boolean) || "en";
+// un idioma que no es uno de los cuatro (alemán, sueco…) se trata como inglés, igual que en KASAII
+const asLang = (v) => normLang(v) || "en";
+let LANG = asLang(params.get("lang") || (navigator.languages || [])[0] || navigator.language);
 function t(key, vars){
   // si falta una traducción: inglés y luego español (nunca la clave interna, salvo que falten todas)
   let s = (I18N[LANG] || {})[key] ?? (I18N.en || {})[key] ?? (I18N.es || {})[key] ?? key;
@@ -212,7 +214,7 @@ function applyStatic(){
   document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
 }
 async function setLang(l){
-  const n = normLang(l); if (!n || n === LANG) return;
+  const n = asLang(l); if (n === LANG) return;
   await loadLang(n);
   LANG = n; applyStatic();
   $("#avail").innerHTML = ""; setupListed = false;

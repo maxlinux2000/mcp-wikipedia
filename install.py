@@ -547,7 +547,7 @@ def default_lang(target: Path, args) -> str:
             return str(old).lower()
     except (OSError, ValueError):
         pass
-    return i18n.current()  # instalación nueva: la Wikipedia en el idioma de KASAII
+    return i18n.wiki_default_lang()  # instalación nueva: la del idioma de KASAII (o del sistema, si es otro: de, sv…)
 
 
 def ask_lang(default: str, title: str | None = None, text: str | None = None) -> str:
@@ -610,7 +610,7 @@ def plan_zim(target: Path, args, interactive: bool):
 def download_zim(target: Path, item) -> None:
     zim_dir = zim_dir_for(target)
     if item is None:
-        lang = read_env(target / ENV_NAME).get("WIKI_LANG", "en")
+        lang = read_env(target / ENV_NAME).get("WIKI_LANG") or i18n.wiki_default_lang()
         have = sorted(zim_dir.glob(f"wikipedia_{lang}_*.zim")) if zim_dir.exists() else []
         if have:
             say(t("zim_ok", file=have[-1].name))

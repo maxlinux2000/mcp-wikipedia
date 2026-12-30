@@ -51,7 +51,7 @@ LOCK_FILE = ROOT / ".mcp-wikipedia.lock"
 KIWIX_PID_FILE = ROOT / ".kiwix.pid"
 
 DEFAULTS = {
-    "WIKI_LANG": "en",
+    "WIKI_LANG": "",  # vacío: i18n.wiki_default_lang() (idioma de KASAII o, si no es uno de los cuatro, el del sistema)
     "WIKI_ZIM": "",            # nombre del .zim en WIKI_ZIM_DIR (o ruta absoluta); vacío = el más reciente del idioma
     "WIKI_ZIM_DIR": "",        # vacío = <carpeta>/zim
     "KIWIX_SERVE": "",         # vacío = <carpeta>/bin/kiwix-serve, luego el PATH
@@ -237,7 +237,7 @@ class Settings:
 
     @property
     def lang(self) -> str:
-        return (self.get("WIKI_LANG") or "en").strip().lower()
+        return (self.get("WIKI_LANG") or i18n.wiki_default_lang()).strip().lower()
 
     @property
     def zim_dir(self) -> Path:
