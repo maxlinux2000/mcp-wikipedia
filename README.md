@@ -158,7 +158,7 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.1"
+  "version": "2.0.3"
 }
 ```
 

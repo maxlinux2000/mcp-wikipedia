@@ -158,7 +158,7 @@ Beispiel für `mcp.json` nach dem Start:
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.1"
+  "version": "2.0.3"
 }
 ```
 
