@@ -183,7 +183,7 @@
   "tool_no_article": "Für „{q}“ wurde kein Artikel gefunden. Versuche list_articles mit anderen Wörtern oder einen allgemeineren Titel.",
   "tool_no_matches": "Keine Artikel passen zu „{q}“. Versuche andere oder weniger Wörter.",
   "tool_no_path": "Unter {path} gibt es keinen Artikel. Verwende den Pfad genau so, wie list_articles ihn zeigt, oder rufe get_article nur mit der Suchanfrage auf.",
-  "tool_query_required": "Das Argument 'query' (Text) ist erforderlich, z. B. {{\"query\": \"{example}\"}}.",
+  "tool_query_required": "Gib 'query' (Text) oder 'path' an, z. B. {{\"query\": \"{example}\"}}.",
   "tool_source": "Quelle: Wikipedia (lokale Kopie {book}), Artikel „{title}“.",
   "tool_unavailable": "Die lokale Wikipedia ist nicht verfügbar: {err}",
   "tool_unknown": "Unbekanntes Werkzeug: {name}",

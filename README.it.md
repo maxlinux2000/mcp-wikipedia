@@ -76,7 +76,7 @@ Il testo di Wikipedia è pubblicato con licenza [CC BY-SA 4.0](https://creativec
 
 | Strumento | In KASAII | Cosa fa |
 | --- | --- | --- |
-| `get_article(query, path?, max_words?)` | `wikipedia__get_article` | Restituisce l'articolo in Markdown, con titolo, `path` e fonte. Un titolo esatto si apre direttamente (anche senza accenti, grazie ai redirect di Wikipedia); altrimenti cerca ed evita le pagine di disambiguazione. Se trova solo una disambiguazione, restituisce gli articoli possibili con il loro `path`. Se il testo viene troncato, spiega come chiederne di più. |
+| `get_article(query?, path?, max_words?)` | `wikipedia__get_article` | Restituisce l'articolo in Markdown, con titolo, `path` e fonte. Un titolo esatto si apre direttamente (anche senza accenti, grazie ai redirect di Wikipedia); altrimenti cerca ed evita le pagine di disambiguazione. Se trova solo una disambiguazione, restituisce gli articoli possibili con il loro `path`. Se il testo viene troncato, spiega come chiederne di più. |
 | `list_articles(query, limit?)` | `wikipedia__list_articles` | Elenca titoli, `path` e un breve estratto, segnalando le disambiguazioni, senza leggere gli articoli. |
 
 I nomi non ripetono «wikipedia» perché KASAII aggiunge già il prefisso `wikipedia__`: un prefisso ripetuto mandava in loop i modelli locali piccoli. I vecchi nomi (`search_wikipedia`, `wikipedia_list_results`) sono ancora accettati.
@@ -158,7 +158,7 @@ Esempio di `mcp.json` dopo l'avvio:
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.3"
+  "version": "2.0.4"
 }
 ```
 

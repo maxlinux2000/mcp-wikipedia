@@ -76,7 +76,7 @@ El texto de Wikipedia se publica con licencia [CC BY-SA 4.0](https://creativecom
 
 | Herramienta | En KASAII | Qué hace |
 | --- | --- | --- |
-| `get_article(query, path?, max_words?)` | `wikipedia__get_article` | Devuelve el artículo en Markdown, con su título, su `path` y la fuente. Un título exacto se abre directamente (también sin tildes, gracias a las redirecciones de Wikipedia); si no, busca y evita las páginas de desambiguación. Si solo encuentra una desambiguación, devuelve los artículos posibles con su `path`. Si el texto se corta, dice cómo pedir más. |
+| `get_article(query?, path?, max_words?)` | `wikipedia__get_article` | Devuelve el artículo en Markdown, con su título, su `path` y la fuente. Un título exacto se abre directamente (también sin tildes, gracias a las redirecciones de Wikipedia); si no, busca y evita las páginas de desambiguación. Si solo encuentra una desambiguación, devuelve los artículos posibles con su `path`. Si el texto se corta, dice cómo pedir más. |
 | `list_articles(query, limit?)` | `wikipedia__list_articles` | Lista títulos, `path` y un extracto corto, marcando las desambiguaciones, sin leer los artículos. |
 
 Los nombres no repiten «wikipedia» porque KASAII ya antepone el prefijo `wikipedia__`: un prefijo repetido hacía entrar en bucle a los modelos locales pequeños. Los nombres antiguos (`search_wikipedia`, `wikipedia_list_results`) se siguen aceptando.
@@ -158,7 +158,7 @@ Sin kiwix-serve o sin ningún ZIM arranca igualmente, en **modo limitado**: la i
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.3"
+  "version": "2.0.4"
 }
 ```
 

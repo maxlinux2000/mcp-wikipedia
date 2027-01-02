@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wikipedia local · KASAII</title>
-<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
 :root{
   --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1c19; --muted:#6b6860; --line:#e3e0d7;
@@ -186,13 +186,14 @@ const SUPPORTED = ["es", "en", "fr", "it", "de"];
 const I18N = {};
 async function loadLang(l){
   if (I18N[l]) return;
-  try { const r = await fetch(`/i18n/${l}.json`, {cache: "no-cache"}); I18N[l] = r.ok ? await r.json() : {}; }
+  try { const r = await fetch(`i18n/${l}.json`, {cache: "no-cache"}); I18N[l] = r.ok ? await r.json() : {}; }
   catch { I18N[l] = {}; }
 }
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("embed") === "kasaii";
 const IN_FRAME = window.parent !== window;
-const SETUP = location.pathname.replace(/\/+$/, "") === "/setup";  // configuración inicial (setup_url)
+const SETUP = /\/setup\/?$/.test(location.pathname);  // configuración inicial (setup_url)
+// rutas relativas (sin «/» delante): así el panel funciona también detrás de KASAII (contrato 2.8.0, «Red de casa»)
 let setupListed = false;
 let STATUS = null, CURRENT = null, pollTimer = null;
 const normLang = (v) => { const c = String(v || "").slice(0, 2).toLowerCase(); return SUPPORTED.includes(c) ? c : null; };
@@ -282,7 +283,7 @@ document.querySelectorAll("nav button[data-tab]").forEach(b => b.onclick = () =>
 
 /* ---------- estado ---------- */
 async function refresh(){
-  try { STATUS = await api("/api/status"); } catch(e){ setPill("err", t("no_response")); return; }
+  try { STATUS = await api("api/status"); } catch(e){ setPill("err", t("no_response")); return; }
   const k = STATUS.kiwix;
   if (STATUS.setup) setPill("warn", t("setup_pending"));
   else setPill(k.ready ? "ok" : "err", k.ready ? t("kiwix_on") : t("kiwix_off"));
@@ -325,7 +326,7 @@ function renderKiwix(){
   const b = $("#kxbtn");
   if (b) b.onclick = async () => {
     b.disabled = true;
-    try { await api("/api/kiwix/install", {}); } catch(e){ toast(e.message); }
+    try { await api("api/kiwix/install", {}); } catch(e){ toast(e.message); }
     refresh();
   };
 }
@@ -339,7 +340,7 @@ function renderSetup(){
   box.classList.toggle("done", done);
   box.innerHTML = done
     ? `<h2>${esc(t("setup_title"))}</h2><p>${esc(t("setup_done"))}</p>
-       <a class="btn primary" href="/${esc(location.search)}">${esc(t("open_wiki"))}</a>`
+       <a class="btn primary" href="./${esc(location.search)}">${esc(t("open_wiki"))}</a>`
     : `<h2>${esc(t("setup_title"))}</h2><p class="muted" style="margin:4px 0 0">${esc(t(STATUS.zims.length ? "setup_text_kx" : "setup_text"))}</p>`;
   // sin ningún ZIM, muestra ya las versiones disponibles
   if (!done && !setupListed && !STATUS.zims.length){ setupListed = true; $("#dlist").click(); }
@@ -352,7 +353,7 @@ $("#sform").onsubmit = async (e) => {
   const box = $("#results");
   box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
   try {
-    const {results} = await api("/api/search?q="+encodeURIComponent(q)+"&limit=15");
+    const {results} = await api("api/search?q="+encodeURIComponent(q)+"&limit=15");
     if (!results.length){ box.innerHTML = `<div class="empty">${esc(t("no_results", {q}))}</div>`; return; }
     box.innerHTML = results.map((r,i)=>`<div class="result" data-i="${i}"><b>${esc(r.title)}</b><small>${esc(r.snippet)}</small></div>`).join("");
     box.querySelectorAll(".result").forEach(el => el.onclick = () => {
@@ -372,7 +373,7 @@ async function openArticle(path, words){
   words = words || (STATUS ? STATUS.settings.default_max_words : 1000);
   box.innerHTML = '<div class="empty"><span class="spin"></span></div>';
   try {
-    const a = await api(`/api/article?path=${encodeURIComponent(path)}&max_words=${words}`);
+    const a = await api(`api/article?path=${encodeURIComponent(path)}&max_words=${words}`);
     CURRENT = {...a, path, words};
     const limit = STATUS ? STATUS.settings.max_words_limit : 8000;
     const opts = [500,1000,2000,4000,8000,16000].filter(n=>n<=limit);
@@ -414,12 +415,12 @@ function renderLibrary(){
   $("#zims").innerHTML = rows.join("") || `<tr><td colspan="3" class="muted">${esc(t("no_zims"))}</td></tr>`;
   $("#zims").querySelectorAll("[data-use]").forEach(b => b.onclick = async () => {
     b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-    try { const r = await api("/api/zim/use", {file:b.dataset.use}); toast(r.ok ? t("zim_changed") : r.error); } catch(e){ toast(e.message); }
+    try { const r = await api("api/zim/use", {file:b.dataset.use}); toast(r.ok ? t("zim_changed") : r.error); } catch(e){ toast(e.message); }
     refresh();
   });
   $("#zims").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
     if (!confirm(t("confirm_del", {f: b.dataset.del}))) return;
-    try { await api("/api/zim/delete", {file:b.dataset.del}); toast(t("deleted")); } catch(e){ toast(e.message); }
+    try { await api("api/zim/delete", {file:b.dataset.del}); toast(t("deleted")); } catch(e){ toast(e.message); }
     refresh();
   });
   $("#zims").querySelectorAll("[data-resume]").forEach(b => b.onclick = () => startDownload(b.dataset.resume, false));
@@ -429,7 +430,7 @@ $("#dlist").onclick = async () => {
   const box = $("#avail");
   box.innerHTML = `<span class="spin"></span> <span class="muted">${esc(t("reading_list"))}</span>`;
   try {
-    const {items} = await api("/api/zim/available?lang="+encodeURIComponent(lang));
+    const {items} = await api("api/zim/available?lang="+encodeURIComponent(lang));
     if (!items.length){ box.innerHTML = `<div class="muted">${esc(t("no_wiki_lang", {l: lang}))}</div>`; return; }
     box.innerHTML = `<table>${items.map(it => `<tr>
       <td><b>${esc(it.flavour)}</b> <span class="muted">${esc(it.date)}</span><br><small class="muted">${esc(it.description)}</small></td>
@@ -441,10 +442,10 @@ $("#dlist").onclick = async () => {
   } catch(e){ box.innerHTML = `<div class="notice err">${esc(e.message)}</div>`; }
 };
 async function startDownload(file, activate){
-  try { await api("/api/zim/download", {file, activate}); toast(t("dl_started")); } catch(e){ toast(e.message); }
+  try { await api("api/zim/download", {file, activate}); toast(t("dl_started")); } catch(e){ toast(e.message); }
   refresh();
 }
-$("#dlcancel").onclick = async () => { await api("/api/zim/cancel", {}); toast(t("cancelling")); setTimeout(refresh, 800); };
+$("#dlcancel").onclick = async () => { await api("api/zim/cancel", {}); toast(t("cancelling")); setTimeout(refresh, 800); };
 function renderDownload(){
   const d = STATUS.download, box = $("#dlbox");
   if (d.status === "idle"){ box.style.display = "none"; return; }
@@ -482,14 +483,14 @@ function renderStatus(){
 $("#setform").onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await api("/api/settings", {lang:$("#slang").value, default_max_words:+$("#swords").value, max_words_limit:+$("#slimit").value});
+    await api("api/settings", {lang:$("#slang").value, default_max_words:+$("#swords").value, max_words_limit:+$("#slimit").value});
     toast(t("settings_saved"));
   } catch(err){ toast(err.message); }
   document.activeElement.blur(); refresh();
 };
 $("#krestart").onclick = async (e) => {
   e.target.disabled = true;
-  try { const r = await api("/api/kiwix/restart", {}); toast(r.ok ? t("kiwix_restarted") : r.error); } catch(err){ toast(err.message); }
+  try { const r = await api("api/kiwix/restart", {}); toast(r.ok ? t("kiwix_restarted") : r.error); } catch(err){ toast(err.message); }
   e.target.disabled = false; refresh();
 };
 

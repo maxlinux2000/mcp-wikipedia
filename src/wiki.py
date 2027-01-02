@@ -13,6 +13,7 @@ Uso desde la línea de órdenes (con el servidor en marcha):
 """
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 import urllib.error
@@ -270,19 +271,57 @@ class Kiwix:
         return out
 
     def by_title(self, title: str, max_words: int):
-        """Abre directamente el artículo con ese título exacto (o su redirección). None si no existe."""
+        """Abre directamente el artículo con ese título exacto (o su redirección). None si no existe.
+        Los títulos de Wikipedia solo ignoran la mayúscula inicial, así que también prueba
+        «Julio césar» y «Julio César» para «julio césar»."""
         if not self._prefix:
             return None
-        t = title.strip()
-        cands = [t]
-        if t[:1].islower():
-            cands.append(t[:1].upper() + t[1:])
+        t = " ".join(title.split())
+        cands = []
+        for c in (t, t[:1].upper() + t[1:], t[:1].upper() + t[1:].lower(),
+                  " ".join(w[:1].upper() + w[1:] for w in t.split(" "))):
+            if c and c not in cands:
+                cands.append(c)
         for c in cands:
             try:
                 return self.article(f"{self._prefix}/{c.replace(' ', '_')}", max_words)
             except KiwixError:
                 continue
         return None
+
+    def title_path(self, query: str):
+        """Ruta del artículo cuyo título coincide con la consulta sin contar mayúsculas ni tildes
+        («julio cesar» → /content/…/Julio_César), con el índice de títulos de kiwix (/suggest). None si no hay."""
+        if not self._prefix:
+            return None
+        book = self._prefix.rsplit("/", 1)[-1]
+        url = f"{self.base}/suggest?{urllib.parse.urlencode({'content': book, 'term': query, 'count': '40'})}"
+        try:
+            text, _ = _fetch(url, self.timeout)
+            items = json.loads(text)
+        except Exception:  # kiwix-serve antiguo o sin índice de títulos
+            return None
+        q = _fold(query)
+        for it in items if isinstance(items, list) else []:
+            if not isinstance(it, dict) or it.get("kind") != "path" or not it.get("path"):
+                continue
+            if _fold(it.get("value", "")) == q:
+                self._last_title = it.get("value") or ""
+                return f"{self._prefix}/{it['path']}"
+        return None
+
+    def search_titled(self, query: str, limit: int = 10) -> list:
+        """Como search(), pero si un artículo se titula igual que la consulta (sin contar mayúsculas ni tildes)
+        va el primero, aunque la búsqueda de texto lo deje fuera («julio cesar» → «Julio César»)."""
+        results = self.search(query, limit)
+        path = self.title_path(query)
+        if path:
+            same = [r for r in results if r["path"] == path]
+            rest = [r for r in results if r["path"] != path]
+            top = same[0] if same else {"title": getattr(self, "_last_title", "") or query, "path": path,
+                                        "url": self.base + path, "snippet": "", "disambiguation": False}
+            results = ([top] + rest)[:max(1, int(limit))]
+        return results
 
     def first(self, query: str, max_words: int):
         """Mejor artículo para la consulta: título exacto primero; si no, la búsqueda,
@@ -294,6 +333,15 @@ class Kiwix:
                 pass
         fallback = None
         art = self.by_title(query, max_words)
+        if not (art and art["markdown"] and not art["disambiguation"]):
+            path = self.title_path(query)  # mismo título con otras mayúsculas o sin tildes
+            if path:
+                try:
+                    found = self.article(path, max_words)
+                    if found["markdown"] and (not found["disambiguation"] or not art):
+                        art = found
+                except KiwixError:
+                    pass
         if art and art["markdown"]:
             if not art["disambiguation"]:
                 return art

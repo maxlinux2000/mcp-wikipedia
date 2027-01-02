@@ -183,7 +183,7 @@
   "tool_no_article": "Aucun article trouvé pour « {q} ». Essayez list_articles avec d'autres mots, ou un titre plus général.",
   "tool_no_matches": "Aucun article ne correspond à « {q} ». Essayez d'autres mots, ou moins de mots.",
   "tool_no_path": "Il n'y a pas d'article à {path}. Utilisez le chemin exactement comme list_articles l'affiche, ou appelez get_article avec la seule requête.",
-  "tool_query_required": "L'argument 'query' (texte) est obligatoire, par exemple {{\"query\": \"{example}\"}}.",
+  "tool_query_required": "Il faut l'argument 'query' (texte) ou 'path', par exemple {{\"query\": \"{example}\"}}.",
   "tool_source": "Source : Wikipedia (copie locale {book}), article « {title} ».",
   "tool_unavailable": "La Wikipedia locale n'est pas disponible : {err}",
   "tool_unknown": "Outil inconnu : {name}",

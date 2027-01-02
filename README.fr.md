@@ -76,7 +76,7 @@ Le texte de Wikipedia est publié sous licence [CC BY-SA 4.0](https://creativeco
 
 | Outil | Dans KASAII | Ce qu'il fait |
 | --- | --- | --- |
-| `get_article(query, path?, max_words?)` | `wikipedia__get_article` | Renvoie l'article en Markdown, avec son titre, son `path` et sa source. Un titre exact s'ouvre directement (même sans accents, grâce aux redirections de Wikipedia) ; sinon il cherche et évite les pages d'homonymie. S'il ne trouve qu'une page d'homonymie, il renvoie les articles possibles avec leur `path`. Si le texte est coupé, il indique comment en demander plus. |
+| `get_article(query?, path?, max_words?)` | `wikipedia__get_article` | Renvoie l'article en Markdown, avec son titre, son `path` et sa source. Un titre exact s'ouvre directement (même sans accents, grâce aux redirections de Wikipedia) ; sinon il cherche et évite les pages d'homonymie. S'il ne trouve qu'une page d'homonymie, il renvoie les articles possibles avec leur `path`. Si le texte est coupé, il indique comment en demander plus. |
 | `list_articles(query, limit?)` | `wikipedia__list_articles` | Liste les titres, le `path` et un court extrait, en signalant les pages d'homonymie, sans lire les articles. |
 
 Les noms ne répètent pas « wikipedia » car KASAII ajoute déjà le préfixe `wikipedia__` : un préfixe répété faisait boucler les petits modèles locaux. Les anciens noms (`search_wikipedia`, `wikipedia_list_results`) sont toujours acceptés.
@@ -158,7 +158,7 @@ Exemple de `mcp.json` après démarrage :
   "port": 10003,
   "path": "/mcp",
   "kiwix_port": 10002,
-  "version": "2.0.3"
+  "version": "2.0.4"
 }
 ```
 

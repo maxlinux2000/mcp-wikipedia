@@ -305,7 +305,8 @@ def tools_spec() -> list:
                 "type": "object",
                 "properties": {
                     "query": {"type": "string",
-                              "description": f"Article title or topic, in {lang_txt}. Example: \"{example}\"."},
+                              "description": (f"Article title or topic, in {lang_txt}. Example: \"{example}\". "
+                                              "Needed unless you give path.")},
                     "path": {"type": "string",
                              "description": ("Optional. Exact article path copied from a previous result. "
                                              f"Example: \"{ex_path}\".")},
@@ -314,7 +315,7 @@ def tools_spec() -> list:
                                   "description": (f"Optional. How many words to return. Default {s.default_max_words}, "
                                                   f"maximum {s.max_words_limit}.")},
                 },
-                "required": ["query"],
+                "required": [],  # query o path: ninguno es obligatorio por sí solo (contrato 2.8.0)
             },
         },
         {
@@ -388,9 +389,17 @@ async def call_tool(name: str, args: dict):
         client = STATE.client()
         if name == "get_article":
             words = STATE.clamp_words(args.get("max_words", STATE.settings.default_max_words))
+            art = None
+            if path and query and ("__" in path or path.strip("/") in TOOL_NAMES | set(TOOL_ALIASES)):
+                path = ""  # los modelos pequeños copian a veces el nombre de la herramienta en path
             if path:
-                art = await asyncio.to_thread(client.article, path, words)
-            else:
+                try:
+                    art = await asyncio.to_thread(client.article, path, words)
+                except wiki.KiwixError as e:
+                    if not query or e.key not in ("kx_http", "kx_bad_path"):
+                        raise
+                    path = ""  # path inventado o mal copiado: se busca por query
+            if not path:
                 art = await asyncio.to_thread(client.first, query, words)
             if not art or not art.get("markdown"):
                 return tr("tool_no_article", q=query), False
@@ -400,7 +409,7 @@ async def call_tool(name: str, args: dict):
                 limit = max(1, min(int(args.get("limit", 8)), 25))
             except (TypeError, ValueError):
                 limit = 8
-            res = await asyncio.to_thread(client.search, query, limit)
+            res = await asyncio.to_thread(client.search_titled, query, limit)
             if not res:
                 return tr("tool_no_matches", q=query), False
             lines = [f"{len(res)} articles match “{query}” (titles only, not the content). "
@@ -497,17 +506,20 @@ def build_app() -> FastAPI:
 
     # ---------------- MCP
     async def mcp_post(request: Request):
-        if not _host_ok(request):
+        token = STATE.settings.token
+        authed = bool(token) and hmac.compare_digest(
+            request.headers.get("authorization", "").encode(), f"Bearer {token}".encode())
+        # Con token correcto no se mira Host: así funcionará cuando KASAII reenvíe las llamadas desde la red de casa
+        # (contrato 2.8.0). Sin token, solo nombres de este equipo (protege de webs que apunten aquí su DNS).
+        if not authed and not _host_ok(request):
             return JSONResponse(rpc_error(None, -32600, "Host not allowed"), status_code=403)
         # KASAII llama desde su servidor (sin Origin). Una web abierta en el navegador manda su Origin:
         # se rechaza salvo que sea de este equipo o esté en MCP_CORS_ORIGINS ("*" = cualquiera).
         origin = (request.headers.get("origin") or "").rstrip("/")
         if origin and not LOCAL_ORIGIN_RE.match(origin) and "*" not in extra and origin not in extra:
             return JSONResponse(rpc_error(None, -32600, "Origin not allowed"), status_code=403)
-        token = STATE.settings.token
         if token:
-            got = request.headers.get("authorization", "")
-            if not hmac.compare_digest(got.encode(), f"Bearer {token}".encode()):
+            if not authed:
                 return JSONResponse(rpc_error(None, -32001, "Unauthorized"), status_code=401,
                                     headers={"WWW-Authenticate": "Bearer"})
         REQ_LANG.set(lang_of(request))  # textos para el usuario en el idioma de KASAII
@@ -589,7 +601,7 @@ def build_app() -> FastAPI:
         if not q.strip():
             return {"results": []}
         try:
-            res = await asyncio.to_thread(STATE.client().search, q.strip(), limit)
+            res = await asyncio.to_thread(STATE.client().search_titled, q.strip(), limit)
         except wiki.KiwixError as e:
             raise HTTPException(503, show(e))
         return {"results": res}

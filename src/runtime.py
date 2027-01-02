@@ -30,7 +30,7 @@ from pathlib import Path
 import i18n
 from i18n import LocalizedError, t
 
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 SERVER_NAME = "wikipedia"
 TOKEN_ENV = "MCP_WIKIPEDIA_TOKEN"
 ENV_FILE_NAME = "mcp-wikipedia.env"

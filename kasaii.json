@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wikipedia",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "name": {
     "es": "Wikipedia",
     "en": "Wikipedia",
@@ -146,6 +146,13 @@
   "data": [
     "zim/"
   ],
+  "uninstall_warning": {
+    "es": "Las Wikipedias descargadas (carpeta zim/) pueden ocupar decenas de GB: si las borras, volver a descargarlas puede llevar horas.",
+    "en": "The downloaded Wikipedias (zim/ folder) can take tens of GB: if you delete them, downloading them again can take hours.",
+    "fr": "Les Wikipedia téléchargées (dossier zim/) peuvent occuper des dizaines de Go : si vous les supprimez, les retélécharger peut prendre des heures.",
+    "it": "Le Wikipedia scaricate (cartella zim/) possono occupare decine di GB: se le elimini, riscaricarle può richiedere ore.",
+    "de": "Die heruntergeladenen Wikipedias (Ordner zim/) können mehrere zehn GB belegen: Wenn du sie löschst, kann das erneute Herunterladen Stunden dauern."
+  },
   "install": {
     "posix": [
       "sh",
